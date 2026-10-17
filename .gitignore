@@ -29,3 +29,5 @@ lg/index.html
 ab-dist/
 ab-dist-webglonly/
 plain-dist/
+# Chrome 38 startup / polyfill A/B build output (scripts/chrome38)
+c38-dist/
