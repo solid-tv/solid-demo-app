@@ -1,8 +1,11 @@
 import API_KEY_V4 from "./key";
-const API_BASE = "https://api.themoviedb.org/3";
+const urlParams = new URLSearchParams(window.location.search);
+// DOM vs WebGL A/B: ?apiBase= and ?imgBase= point the API and the posters at
+// the laptop's caching proxy, so network time is the same LAN hop every run.
+const API_BASE = urlParams.get("apiBase") || "https://api.themoviedb.org/3";
+const IMG_BASE = urlParams.get("imgBase");
 let tmdbConfig;
 let baseImageUrl;
-const urlParams = new URLSearchParams(window.location.search);
 const basePosterSize = urlParams.get("posterSize") || "w185";
 
 const defaultFetchParams = {
@@ -51,7 +54,7 @@ export function pickImageBaseUrl(
 function loadConfig() {
   return _get("/configuration").then((data) => {
     tmdbConfig = data;
-    baseImageUrl = pickImageBaseUrl(data.images);
+    baseImageUrl = IMG_BASE || pickImageBaseUrl(data.images);
     return data;
   });
 }

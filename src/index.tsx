@@ -13,6 +13,7 @@
 })();
 
 import { createRenderer, Config, loadFonts } from "@solidtv/solid";
+import { AB_RUN, AB_ARM, installProbe } from "./domab/probe";
 import type { RendererMain } from "@solidtv/renderer";
 import { Inspector } from "@solidtv/renderer/inspector";
 import { FocusStackProvider, lazy } from "@solidtv/solid/primitives";
@@ -161,6 +162,7 @@ const Router = createHashRouter({
         { path: "/complexflex", component: ComplexFlexPage },
         { path: "/complexflexcaps", component: ComplexFlexCapsPage },
         { path: "/benchmark", component: BenchmarkPage, preload: tmdbData },
+        { path: "/domab", component: TMDB, preload: tmdbData },
         { path: "/versions", component: RendererVersionsPage },
         { path: "*all", component: NotFound }
       ]
@@ -221,7 +223,9 @@ Config.animationsEnabled = animationsEnabled === "true";
 Config.fontSettings.fontFamily = "Roboto";
 Config.fontSettings.color = theme.textPrimary;
 Config.fontSettings.fontSize = 32;
-Config.domRendererEnabled = false;
+// DOM vs WebGL A/B: ?renderer=dom switches to the DOM renderer (the build
+// must define SOLIDTV_DOM_RENDERING). Off unless asked for.
+Config.domRendererEnabled = AB_ARM === "dom";
 Config.focusHistoryDebug = 5;
 // Config.focusDebug = true;
 
@@ -233,7 +237,8 @@ const textureProcessingTimeLimitParam = urlParams.get("textureProcessingTimeLimi
 const textureProcessingTimeLimit = textureProcessingTimeLimitParam ? parseFloat(textureProcessingTimeLimitParam) : undefined;
 
 Config.rendererOptions = {
-  fpsUpdateInterval: logFps ? 300 : 0,
+  // No FPS telemetry in A/B runs: the DOM renderer has none to match.
+  fpsUpdateInterval: logFps && !AB_RUN ? 300 : 0,
   inspector: import.meta.env.DEV ? Inspector : undefined,
   textureMemory: {
     criticalThreshold: 200e6,
@@ -261,10 +266,24 @@ if (textBaseline) {
   Config.rendererOptions.textBaselineMode = textBaseline;
 }
 
+// Chrome 38 has no ResizeObserver, which the DOM renderer's constructor uses
+// to follow the canvas size. The window never resizes on a TV.
+if (Config.domRendererEnabled && typeof (window as any).ResizeObserver === "undefined") {
+  (window as any).ResizeObserver = function () {
+    return { observe() {}, unobserve() {}, disconnect() {} };
+  };
+}
+
 // Delay initialization to allow the browser to perform a first paint of the splash screen
 requestAnimationFrame(() => {
   setTimeout(() => {
     const { renderer, render } = createRenderer();
+    installProbe(renderer);
+    if (AB_RUN) {
+      // Same for both arms: no splash fade (the DOM renderer emits no idle).
+      const splash = document.getElementById("splash");
+      if (splash) splash.parentNode!.removeChild(splash);
+    }
     let idleFired = false;
     renderer.on('idle', () => {
       if (!idleFired) {
@@ -279,8 +298,9 @@ requestAnimationFrame(() => {
       }
     });
     loadFonts(fonts);
-    // Shaders are WebGL-only; the DOM renderer is never enabled here.
+    // Shaders are WebGL-only; the DOM renderer has no registerShaderType.
     const shaders = renderer as RendererMain;
+    if (typeof shaders.registerShaderType === "function") {
     shaders.registerShaderType("rounded", Rounded);
     shaders.registerShaderType("roundedWithBorder", RoundedWithBorder);
     shaders.registerShaderType("roundedWithShadow", RoundedWithShadow);
@@ -289,6 +309,7 @@ requestAnimationFrame(() => {
     shaders.registerShaderType("linearGradient", LinearGradient);
     shaders.registerShaderType("holePunch", HolePunch);
     shaders.registerShaderType("radialProgress", RadialProgress);
+    }
     render(() => (
       <FocusStackProvider>
         <Router>{(props) => <App {...props} />}</Router>

@@ -144,7 +144,11 @@ export default defineConfig(({ mode }) => ({
   define: {
     __DEV__: mode !== "production",
     __enableCompressedTextures__: true,
-    LIGHTNING_DOM_RENDERING: true
+    LIGHTNING_DOM_RENDERING: true,
+    // DOM vs WebGL A/B: bundle @solidtv/solid's DOM renderer as well, so one
+    // build serves both arms and ?renderer=dom picks it at runtime.
+    // SOLIDTV_DOM_RENDERING=false builds the shipping WebGL-only bundle.
+    SOLIDTV_DOM_RENDERING: process.env.SOLIDTV_DOM_RENDERING !== "false"
   },
   plugins: [
     hexColorTransform({

@@ -103,7 +103,7 @@ const LeftNavWrapper = (props) => {
       <Background />
       {/* Hidden on /benchmark: the page has its own overlay there, and the
           counter's 300ms text updates would land inside the measurement. */}
-      <Show when={!location.pathname.startsWith("/benchmark")}>
+      <Show when={!location.pathname.startsWith("/benchmark") && !location.pathname.startsWith("/domab")}>
         <FPSCounter mountX={1} x={1910} y={10} alpha={1} />
       </Show>
       <view

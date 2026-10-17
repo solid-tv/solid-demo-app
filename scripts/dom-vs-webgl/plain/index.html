@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Plain HTML rows</title>
+  <!-- The third column of the DOM vs WebGL A/B: the demo app's TMDB rows
+       screen written as plain HTML and CSS, no framework. Rows and columns are
+       CSS flexbox, so the browser lays the screen out; scrolling and focus are
+       CSS transform transitions, which the compositor can animate. ES5 only,
+       for Chrome 38. -->
+  <style>
+    @font-face { font-family: "Roboto"; src: url(fonts/Roboto-Regular.ttf); }
+    @font-face { font-family: "Roboto700"; src: url(fonts/Roboto-Bold.ttf); }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+      -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: Roboto, sans-serif; color: #f6f6f6; }
+    .bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    .bg img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0;
+      -webkit-transition: opacity 550ms ease-in-out; transition: opacity 550ms ease-in-out; }
+    .bg img.on { opacity: 1; }
+    .bg .mask { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+      background: -webkit-linear-gradient(left, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0) 100%);
+      background: linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0) 100%); }
+    .bg .mask2 { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+      background: -webkit-linear-gradient(top, rgba(0,0,0,0) 30%, rgba(0,0,0,1) 75%);
+      background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(0,0,0,1) 75%); }
+    .nav { position: absolute; left: 0; top: 0; width: 110px; height: 1080px; background: rgba(0,0,0,0.6); z-index: 5;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .nav i { display: block; width: 50px; height: 50px; margin: 22px 0; background: url(assets/icons_white.png) no-repeat; opacity: 0.8; }
+    .fade { -webkit-transition: -webkit-transform 300ms ease-in-out, opacity 300ms ease-in-out;
+      transition: transform 300ms ease-in-out, opacity 300ms ease-in-out; }
+    .logo { position: absolute; left: 162px; top: 0; width: 300px; height: 150px; z-index: 4;
+      -webkit-transform: translateY(80px); transform: translateY(80px); }
+    .logo .built { margin-left: 80px; font-size: 28px; color: rgba(246,246,246,0.6); }
+    .logo .word { display: block; width: 280px; height: 52px; margin-top: 4px; }
+    .logo .tmdb { position: absolute; left: 0; top: 110px; width: 80px; height: 41px; }
+    .logo .legal { position: absolute; left: 90px; top: 110px; width: 160px; font-size: 12px; color: rgba(246,246,246,0.6); }
+    .content { position: absolute; left: 162px; top: 0; width: 900px; height: 220px; z-index: 4;
+      display: flex; flex-direction: column; -webkit-transform: translateY(300px); transform: translateY(300px); }
+    .content h1 { margin: 0 0 16px 0; font-family: Roboto700, Roboto, sans-serif; font-weight: 700; font-size: 64px; line-height: 76px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .content p { margin: 0; font-size: 24px; line-height: 32px; max-height: 96px; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .rows { position: absolute; left: 0; top: 500px; width: 1920px; height: 580px; z-index: 3; }
+    .column { display: flex; flex-direction: column; padding-left: 170px;
+      -webkit-transition: -webkit-transform 300ms ease-in-out; transition: transform 300ms ease-in-out; }
+    .row { flex: none; margin-bottom: 40px; }
+    .row h2 { margin: 0 0 20px 0; font-size: 28px; line-height: 30px; font-weight: normal; }
+    .strip { display: flex; flex-direction: row; align-items: flex-start;
+      -webkit-transition: -webkit-transform 300ms ease-in-out; transition: transform 300ms ease-in-out; }
+    .tile { flex: none; position: relative; margin-right: 20px; width: 185px; border-radius: 8px;
+      -webkit-transition: -webkit-transform 200ms linear; transition: transform 200ms linear; }
+    .tile .img { display: block; width: 185px; height: 278px; border-radius: 8px; background: #252C37; overflow: hidden; }
+    .tile .img img { display: block; width: 185px; height: 278px; opacity: 0.69; }
+    .tile .title { width: 175px; margin: 10px 0 0 10px; font-size: 22px; line-height: 22px; max-height: 44px; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .tile.focus { -webkit-transform: scale(1.1); transform: scale(1.1); z-index: 2; }
+    .tile.focus .img img { opacity: 1; }
+    .hero-row .strip { padding-top: 30px; }
+    .hero { flex: none; position: relative; width: 1280px; height: 720px; margin-right: 80px; background: #252C37;
+      -webkit-transition: -webkit-transform 300ms ease-in-out; transition: transform 300ms ease-in-out; }
+    .hero > img { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+    .hero .shade { position: absolute; left: 0; top: 0; width: 1280px; height: 720px;
+      background: -webkit-linear-gradient(top, rgba(255,255,255,0) 0%, rgba(0,0,0,1) 100%);
+      background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(0,0,0,1) 100%); }
+    .hero .info { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; opacity: 0;
+      -webkit-transition: opacity 300ms ease-in-out; transition: opacity 300ms ease-in-out; }
+    .hero .info img { position: absolute; left: 54px; top: 220px; width: 185px; height: 278px; }
+    .hero .info h3 { position: absolute; left: 54px; top: 520px; width: 1000px; margin: 0; font-size: 64px; line-height: 76px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
+    .hero .info p { position: absolute; left: 60px; top: 620px; width: 1000px; margin: 0; font-size: 21px; line-height: 36px;
+      color: #ccc; max-height: 72px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .hero.focus { -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 2; }
+    .hero.focus .info { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="bg"><img id="bg1" alt="" /><img id="bg2" alt="" /><div class="mask"></div><div class="mask2"></div></div>
+    <div class="nav"><i style="background-position: 0 0"></i><i style="background-position: -75px 0"></i><i style="background-position: -150px 0"></i><i style="background-position: -225px 0"></i><i style="background-position: -300px 0"></i></div>
+    <div id="logo" class="logo fade">
+      <div class="built">Built With:</div>
+      <img class="word" src="assets/solidWord.png" alt="" />
+      <img class="tmdb" src="assets/tmdb.png" alt="" />
+      <div class="legal">This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+    </div>
+    <div id="content" class="content fade"><h1 id="cb-title"></h1><p id="cb-desc"></p></div>
+    <div class="rows"><div id="column" class="column"></div></div>
+  </div>
+  <script src="plain.js"></script>
+</body>
+</html>

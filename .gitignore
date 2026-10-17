@@ -25,3 +25,7 @@ lg/index.html
 # and lockfile are tracked, unlike the ones the rules above ignore.
 !nativescript/pnpm-workspace.yaml
 !nativescript/pnpm-lock.yaml
+# DOM vs WebGL A/B build output (scripts/dom-vs-webgl)
+ab-dist/
+ab-dist-webglonly/
+plain-dist/

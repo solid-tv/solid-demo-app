@@ -3,6 +3,7 @@ import { Column, Row, VirtualRow, Image, useMouse } from "@solidtv/solid/primiti
 import { createEffect, createSignal, For, Show } from "solid-js";
 import styles, { buttonStyles } from "../styles";
 import { type Tile } from "../api/formatters/ItemFormatter";
+import { AB_RUN } from "../domab/probe";
 
 /**
  * `?noText=true` drops the row titles and poster titles.
@@ -196,7 +197,7 @@ export function TitleRow(props: TileRowProps) {
         scroll={props.scroll}
         wrap={props.wrap}
         selected={props.selected}
-        debugInfo
+        debugInfo={!AB_RUN}
       >
         {(item, index) => (
           <Dynamic
@@ -211,11 +212,17 @@ export function TitleRow(props: TileRowProps) {
   );
 }
 
+// DOM vs WebGL A/B diagnostic: ?noTint=true draws posters untinted. The DOM
+// renderer paints a tinted image as a colour masked by the image with the
+// image multiplied on top, which is costly to rasterize and, on Chrome 108,
+// shows the posters as grey boxes.
+const NO_TINT = new URLSearchParams(window.location.search).get("noTint") === "true";
+
 const posterStyles = {
   width: scaled(185),
   height: scaled(278),
   scale: 1,
-  color: "#b0b0b0",
+  color: NO_TINT ? "#fff" : "#b0b0b0",
   placeholderColor: "#252C37", // theme.card (theme not imported here)
   borderRadius: 8,
   transition: {
