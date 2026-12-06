@@ -119,6 +119,9 @@ export default defineConfig(({ mode }) => ({
       // and both paths ship. mangle stays off so on-device stack traces keep
       // real names.
       mangle: false,
+      // With terser's default reduce_funcs, renderer 2.0's scene walk
+      // allocates on every node it visits (solid 1.8 build guidance).
+      compress: { reduce_funcs: false },
       format: {
         comments: false,
         beautify: true
