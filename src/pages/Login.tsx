@@ -1,5 +1,5 @@
 
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { Column } from "@solidtv/solid/primitives";
 import { setGlobalBackground } from "../state";
 import Input from "../components/Input";
@@ -206,8 +206,11 @@ const LoginPage = () => {
     fontWeight: "bold"
   } as const;
 
-  const keyEvent = createSignal("");
-  const valueSignal = createSignal("");
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  // equals: false, so the same key twice in a row is two events.
+  const keyEvent = createSignal("", { equals: false, ownedWrite: true });
+  const valueSignal = createSignal("", { ownedWrite: true });
   const [_keyEvent, setKeyEvent] = keyEvent;
 
   const onEnter: lng.KeyHandler = (_e, _keyboard, key) => {
@@ -222,7 +225,7 @@ const LoginPage = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
   });
 

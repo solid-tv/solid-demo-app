@@ -1,4 +1,4 @@
-import { createSignal, type Component, createEffect, on, createMemo, type Signal } from 'solid-js';
+import { createSignal, type Component, createEffect, createMemo, untrack, type Signal } from 'solid-js';
 import { type NodeProps, NodeStyles, TextStyles } from '@solidtv/solid';
 
 export interface InputProps extends NodeProps {
@@ -8,7 +8,9 @@ export interface InputProps extends NodeProps {
   position?: number;
   placeholder?: string;
   /**
-   * signal passed in to represent what change we want to happen in the input
+   * signal passed in to represent what change we want to happen in the input.
+   * Create it with `equals: false`, so that the same key twice in a row counts
+   * as two changes.
    */
   keyEvents: Signal<string>;
 
@@ -55,9 +57,13 @@ const getformatValueText = (props, value) =>
   (props.password ? (props.mask ?? '').repeat(value.length ?? 0) : value);
 
 const Input: Component<InputProps> = props => {
-  const [ value, setValue ] = props.valueSignal ?? createSignal('');
-  const [ position, setPosition ] = createSignal(props.position ?? value().length);
-  const [ keyEvent, setKeyEvent ] = props.keyEvents ?? createSignal('');
+  // The signals handed in are read once, as is the starting position:
+  // untrack marks that as deliberate (Solid 2.0 warns about a reactive read
+  // in a component body). ownedWrite: written from key handlers, which the
+  // focus manager runs inside its owner.
+  const [ value, setValue ] = untrack(() => props.valueSignal) ?? createSignal('', { ownedWrite: true });
+  const [ position, setPosition ] = createSignal(untrack(() => props.position ?? value().length), { ownedWrite: true });
+  const [ keyEvent ] = untrack(() => props.keyEvents) ?? createSignal('', { equals: false, ownedWrite: true });
   const formatValueText = createMemo(() => getformatValueText(props, value()));
 
   const formatInputText = (key: string) => {
@@ -65,8 +71,9 @@ const Input: Component<InputProps> = props => {
       return;
 
 
-    const inputText = value();
-    let currentPosition = value().length;
+    // Not tracked: this runs in the effect below, for each key.
+    const inputText = untrack(value);
+    let currentPosition = inputText.length;
     let newValue = '';
     switch (key.toLowerCase()) {
     case 'bksp':
@@ -99,13 +106,11 @@ const Input: Component<InputProps> = props => {
       break;
     }
 
-    setKeyEvent('');
     setValue(newValue);
     // setPosition(currentPosition);
-    return '';
   };
 
-  createEffect(on(keyEvent, formatInputText, { defer: true }));
+  createEffect(keyEvent, formatInputText, { defer: true });
 
   function onRight() {
     setPosition(p => Math.max(p + 1, value().length));

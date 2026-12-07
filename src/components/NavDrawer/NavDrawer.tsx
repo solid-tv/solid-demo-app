@@ -49,9 +49,21 @@ export default function NavDrawer(props) {
     this.children.forEach((c) => c.states!.remove("$active"));
   }
 
-  function handleNavigate(page: string) {
-    const isOnPage = useMatch(() => page);
-    if (isOnPage()) {
+  // One match per page, made once while the drawer sets up: a useMatch call
+  // makes a memo, and one made in a key handler would be added to the focus
+  // manager's owner on every press.
+  const isOn = (page: string) => useMatch(() => page);
+  const pages = {
+    "/browse/all": isOn("/browse/all"),
+    "/browse/movie": isOn("/browse/movie"),
+    "/browse/tv": isOn("/browse/tv"),
+    "/examples": isOn("/examples"),
+    "/benchmark": isOn("/benchmark"),
+    "/versions": isOn("/versions")
+  };
+
+  function handleNavigate(page: keyof typeof pages) {
+    if (pages[page]()) {
       return props.focusPage();
     }
 
@@ -59,12 +71,12 @@ export default function NavDrawer(props) {
   }
 
   const selectedButton = createMemo(() => {
-    if (useMatch(() => "/browse/all")()) return 308;
-    if (useMatch(() => "/browse/movie")()) return 398;
-    if (useMatch(() => "/browse/tv")()) return 488;
-    if (useMatch(() => "/examples")()) return 578;
-    if (useMatch(() => "/benchmark")()) return 668;
-    if (useMatch(() => "/versions")()) return 758;
+    if (pages["/browse/all"]()) return 308;
+    if (pages["/browse/movie"]()) return 398;
+    if (pages["/browse/tv"]()) return 488;
+    if (pages["/examples"]()) return 578;
+    if (pages["/benchmark"]()) return 668;
+    if (pages["/versions"]()) return 758;
     return 308;
   });
 

@@ -1,4 +1,4 @@
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { ElementNode } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
 import Icon from "../components/Icon";
@@ -52,7 +52,9 @@ function CustomIconButton(props: {
   focusColor: string;
   autofocus?: boolean;
 }) {
-  const [focused, setFocused] = createSignal(false);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [focused, setFocused] = createSignal(false, { ownedWrite: true });
 
   return (
     <view
@@ -103,7 +105,7 @@ function CustomIconButton(props: {
 }
 
 const CustomButtonsPage = () => {
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground(theme.backgroundDark);
   });
 

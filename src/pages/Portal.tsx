@@ -1,4 +1,4 @@
-import { createSignal, createSelector, For, children, createEffect } from "solid-js";
+import { createSignal, For, children, createEffect } from "solid-js";
 import { ElementNode, Text, assertTruthy } from "@solidtv/solid";
 import { Column, Row, useFocusStack } from "@solidtv/solid/primitives";
 import { useNavigate } from "@solidjs/router";
@@ -10,10 +10,6 @@ const Portal = (props) => {
   const navigate = useNavigate();
   const { storeFocus, restoreFocus } = useFocusStack();
   const resolvedChildren = children(() => props.children);
-  const isFirst = createSelector(() => {
-    return 0;
-  });
-
   function onEnter(this: ElementNode) {
     let entity = this.children[this.selected || 0];
     assertTruthy(entity && entity.id);
@@ -221,7 +217,9 @@ const Portal = (props) => {
         color: 0xffffffff
       }
     };
-    const [hasFocus, setHasFocus] = createSignal(false);
+    // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+    // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+    const [hasFocus, setHasFocus] = createSignal(false, { ownedWrite: true });
 
     return (
       <view {...props} onFocusChanged={setHasFocus} style={Container}>
@@ -247,11 +245,14 @@ const Portal = (props) => {
     );
   }
 
-  createEffect(() => {
-    if (!resolvedChildren()) {
-      restoreFocus();
+  createEffect(
+    () => !resolvedChildren(),
+    (empty) => {
+      if (empty) {
+        restoreFocus();
+      }
     }
-  });
+  );
 
   setTimeout(() => {
     Announcer.speak("Welcome to the examples");

@@ -1,7 +1,7 @@
 import { globalBackground } from "../state.js";
 import {
   type IntrinsicNodeStyleProps, type AnimationSettings, hexColor } from "@solidtv/solid";
-import { createEffect, on, onMount } from "solid-js";
+import { createEffect, onSettled } from "solid-js";
 import theme from "theme";
 
 export default function Background() {
@@ -20,7 +20,7 @@ export default function Background() {
     color: 0xffffffff
   } satisfies IntrinsicNodeStyleProps;
 
-  onMount(() => {
+  onSettled(() => {
     if (disableBG) {
       heroMask.src = "";
       heroMask.colorLeft = "#000000";
@@ -67,13 +67,11 @@ export default function Background() {
   }
 
   createEffect(
-    on(
-      globalBackground,
-      (img: string | number) => {
-        changeBackgrounds(img);
-      },
-      { defer: true }
-    )
+    globalBackground,
+    (img: string | number) => {
+      changeBackgrounds(img);
+    },
+    { defer: true }
   );
 
   return (

@@ -27,7 +27,9 @@ const NestedButtonColumns = () => {
     },
   };
 
-  const [currentIndex, setCurrentIndex] = createSignal(0);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [currentIndex, setCurrentIndex] = createSignal(0, { ownedWrite: true });
 
   return (
     <Column style={styles.container} scroll="none">

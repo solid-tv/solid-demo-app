@@ -1,5 +1,5 @@
 import { hexColor } from "@solidtv/solid";
-import { onMount, onCleanup, createSignal } from "solid-js";
+import { onSettled, onCleanup, createSignal } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 export default () => {
@@ -33,7 +33,7 @@ export default () => {
   const randomIntBetween = (from, to) =>
     Math.floor(Math.random() * (to - from + 1) + from);
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
 
     ball.x = (1920 - 100) / 2;

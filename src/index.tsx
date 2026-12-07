@@ -1,9 +1,3 @@
-//import "solid-devtools";
-//import { setElementInterface } from "solid-devtools/setup";
-//import { elementInterface } from "@solidtv/solid/devtools";
-
-//setElementInterface(elementInterface);
-
 // Patch Object.getOwnPropertyNames to prevent strict mode errors in solid-js mergeProps
 (function() {
   const originalGetOwnPropertyNames = Object.getOwnPropertyNames;
@@ -22,8 +16,8 @@ import { createRenderer, Config, loadFonts } from "@solidtv/solid";
 import type { RendererMain } from "@solidtv/renderer";
 import { Inspector } from "@solidtv/renderer/inspector";
 import { FocusStackProvider, lazy } from "@solidtv/solid/primitives";
-import { HashRouter, KeepAliveRoute } from "@solidtv/solid/primitives/router";
-import { Route, Navigate } from "@solidjs/router";
+import { createHashRouter, KeepAliveRoute } from "@solidtv/solid/primitives/router";
+import { useNavigate } from "@solidjs/router";
 import App from "./pages/App";
 import Browse from "./pages/Browse";
 import TMDB from "./pages/TMDB";
@@ -98,6 +92,82 @@ const TextCenteringPage = lazy(() => import("./pages/TextCentering"));
 const CountdownTimerPage = lazy(() => import("./pages/CountdownTimer"));
 const CustomButtonsPage = lazy(() => import("./pages/CustomButtons"));
 const FlexJustifyWidthPage = lazy(() => import("./pages/FlexJustifyWidth"));
+
+// Solid Router 2.0 has no <Navigate>: a redirect is a navigate() call made
+// while the route's component sets up.
+const HomeRedirect = () => {
+  useNavigate()("/browse/all", { replace: true });
+  return null;
+};
+
+// Routes are data in Solid Router 2.0: the table is handed to the router when
+// it is created, and a nested <Route> is a `children` array.
+const Router = createHashRouter({
+  routes: [
+    {
+      path: "/",
+      component: LeftNavWrapper,
+      children: [
+        { path: "/", component: HomeRedirect },
+        {
+          path: "/examples",
+          component: Portal,
+          children: [{ path: "/" }, { path: "/tmdb", component: TMDB, preload: tmdbData }]
+        },
+        KeepAliveRoute({ id: "browse", path: "/browse/:filter", component: Browse, preload: browsePreload }),
+        { path: "/loops", component: Loops, preload: tmdbData },
+        { path: "/infinite", component: Infinite, preload: tmdbData },
+        { path: "/tmdbgrid", component: TMDBGrid, preload: tmdbData },
+        { path: "/virtual", component: VirtualPage, preload: tmdbData },
+        { path: "/destroy", component: DestroyPage, preload: destroyData },
+        { path: "/grid", component: Grid },
+        { path: "/matrix", component: MatrixPage },
+        { path: "/text", component: TextPage },
+        { path: "/firebolt", component: FireboltPage },
+        { path: "/login", component: LoginPage },
+        { path: "/nested", component: lazy(() => import("./pages/Nested")) },
+        { path: "/textposter", component: TextPosterPage },
+        { path: "/textcentering", component: TextCenteringPage },
+        { path: "/countdown", component: CountdownTimerPage },
+        { path: "/custombuttons", component: CustomButtonsPage },
+        { path: "/positioning", component: PositioningPage },
+        { path: "/layout", component: LayoutPage },
+        { path: "/focusbasics", component: FocusBasicsPage },
+        { path: "/transitions", component: TransitionsPage },
+        { path: "/components", component: ComponentsPage },
+        { path: "/focushandling", component: FocusHandlingPage },
+        { path: "/keyhandling", component: KeyHandlingPage },
+        { path: "/gradients", component: GradientsPage },
+        { path: "/flex", component: FlexPage },
+        { path: "/create", component: CreatePage },
+        { path: "/viewport", component: ViewportPage },
+        { path: "/flexsize", component: FlexSizePage },
+        { path: "/flexmenu", component: FlexMenuPage },
+        { path: "/flexcolumnsize", component: FlexColumnSizePage },
+        { path: "/flexcolumn", component: FlexColumnPage },
+        { path: "/flexgrow", component: FlexGrowPage },
+        { path: "/flexjustifywidth", component: FlexJustifyWidthPage },
+        { path: "/keepalive", component: lazy(() => import("./pages/KeepAlive.jsx")) },
+        { path: "/suspense", component: lazy(() => import("./pages/suspense.jsx")) },
+        { path: "/superflex", component: SuperFlexPage },
+        { path: "/tags", component: TagsPage },
+        { path: "/buttonsmaterial", component: ButtonsMaterialPage },
+        { path: "/entity/people/:id", component: People },
+        { path: "/entity/:type/:id", component: Entity, preload: entityPreload },
+        { path: "/image-performance", component: ImagePerformance },
+        { path: "/large-image-performance", component: LargeImagePerformance },
+        { path: "/mixed-image-performance", component: MixedImagePerformance },
+        { path: "/texture-compression-performance", component: TextureCompressionPerformance },
+        { path: "/complexflex", component: ComplexFlexPage },
+        { path: "/complexflexcaps", component: ComplexFlexCapsPage },
+        { path: "/benchmark", component: BenchmarkPage, preload: tmdbData },
+        { path: "/versions", component: RendererVersionsPage },
+        { path: "*all", component: NotFound }
+      ]
+    },
+    { path: "/player", children: [{ path: "/:id", component: Player }] }
+  ]
+});
 
 
 let numImageWorkers = (typeof window !== "undefined" && window.createImageBitmap) ? 1 : 0;
@@ -221,69 +291,7 @@ requestAnimationFrame(() => {
     shaders.registerShaderType("radialProgress", RadialProgress);
     render(() => (
       <FocusStackProvider>
-        <HashRouter root={(props) => <App {...props} />}>
-          <Route path="" component={LeftNavWrapper}>
-            <Route path="" component={() => <Navigate href="/browse/all" />} />
-            <Route path="examples" component={Portal}>
-              <Route path="/" />
-              <Route path="tmdb" component={TMDB} preload={tmdbData} />
-            </Route>
-            {/* <Route path="browse/:filter" component={KeepAliveWrapper(Browse)} preload={browsePreload} /> */}
-            <KeepAliveRoute id="browse" path="browse/:filter" component={Browse} preload={browsePreload} />
-            <Route path="loops" component={Loops} preload={tmdbData} />
-            <Route path="infinite" component={Infinite} preload={tmdbData} />
-            <Route path="tmdbgrid" component={TMDBGrid} preload={tmdbData} />
-            <Route path="virtual" component={VirtualPage} preload={tmdbData} />
-            <Route path="destroy" component={DestroyPage} preload={destroyData} />
-            <Route path="grid" component={Grid} />
-            <Route path="matrix" component={MatrixPage} />
-            <Route path="text" component={TextPage} />
-            <Route path="firebolt" component={FireboltPage} />
-            <Route path="login" component={LoginPage} />
-            <Route path="nested" component={lazy(() => import("./pages/Nested"))} />
-            <Route path="textposter" component={TextPosterPage} />
-            <Route path="textcentering" component={TextCenteringPage} />
-            <Route path="countdown" component={CountdownTimerPage} />
-            <Route path="custombuttons" component={CustomButtonsPage} />
-            <Route path="positioning" component={PositioningPage} />
-            <Route path="layout" component={LayoutPage} />
-            <Route path="focusbasics" component={FocusBasicsPage} />
-            <Route path="transitions" component={TransitionsPage} />
-            <Route path="components" component={ComponentsPage} />
-            <Route path="focushandling" component={FocusHandlingPage} />
-            <Route path="keyhandling" component={KeyHandlingPage} />
-            <Route path="gradients" component={GradientsPage} />
-            <Route path="flex" component={FlexPage} />
-            <Route path="create" component={CreatePage} />
-            <Route path="viewport" component={ViewportPage} />
-            <Route path="flexsize" component={FlexSizePage} />
-            <Route path="flexmenu" component={FlexMenuPage} />
-            <Route path="flexcolumnsize" component={FlexColumnSizePage} />
-            <Route path="flexcolumn" component={FlexColumnPage} />
-            <Route path="flexgrow" component={FlexGrowPage} />
-            <Route path="flexjustifywidth" component={FlexJustifyWidthPage} />
-            <Route path="keepalive" component={lazy(() => import("./pages/KeepAlive.jsx"))} />
-            <Route path="suspense" component={lazy(() => import("./pages/suspense.jsx"))} />
-            <Route path="superflex" component={SuperFlexPage} />
-            <Route path="tags" component={TagsPage} />
-            <Route path="buttonsmaterial" component={ButtonsMaterialPage} />
-            <Route path="entity/people/:id" component={People} />
-            <Route path="entity/:type/:id" component={Entity} preload={entityPreload} />
-            <Route path="image-performance" component={ImagePerformance} />
-            <Route path="large-image-performance" component={LargeImagePerformance} />
-            <Route path="mixed-image-performance" component={MixedImagePerformance} />
-            <Route path="texture-compression-performance" component={TextureCompressionPerformance} />
-            <Route path="complexflex" component={ComplexFlexPage} />
-            <Route path="complexflexcaps" component={ComplexFlexCapsPage} />
-            <Route path="benchmark" component={BenchmarkPage} preload={tmdbData} />
-            <Route path="versions" component={RendererVersionsPage} />
-
-            <Route path="*all" component={NotFound} />
-          </Route>
-          <Route path="player">
-            <Route path=":id" component={Player} />
-          </Route>
-        </HashRouter>
+        <Router>{(props) => <App {...props} />}</Router>
       </FocusStackProvider>
     ));
   }, 0);

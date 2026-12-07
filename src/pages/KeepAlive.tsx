@@ -35,20 +35,31 @@ import * as lng from "@solidtv/solid";
  * ```
  */
 function createPersistentComponent<T extends Record<string, any>>(
-  fn: (props: s.Accessor<T>) => s.JSX.Element,
+  fn: (props: s.Accessor<T>) => s.Element,
 ): s.Component<T> {
-  let result: s.JSX.Element
+  let result: s.Element
   let owner: s.Owner | null
   let dispose: (() => void) | null = null
-  let [props, setProps] = s.createSignal(null as any as T)
-  let detachedOwner = s.getOwner()
+  let props: s.Accessor<T>
+  let setProps: s.Setter<T>
+  // The owner the persistent root lives under, made up front as a child of
+  // the page: it goes when the page goes, not with the branch that mounts it.
+  let detachedOwner = s.createRoot(() => s.getOwner())
   return p => {
-    setProps(() => p);
     if (dispose == null) {
-      s.createRoot(d => {
-        dispose = d;
-        result = fn(props);
-      }, detachedOwner)
+      // The props signal starts with the first mount's props: Solid 2.0
+      // holds a write until the flush, so a value set here would not be
+      // readable while `fn` builds the view. ownedWrite: later mounts set it
+      // from their component body.
+      [props, setProps] = s.createSignal<T>(p as Exclude<T, Function>, { ownedWrite: true });
+      s.runWithOwner(detachedOwner, () => {
+        s.createRoot(d => {
+          dispose = d;
+          result = fn(props);
+        })
+      })
+    } else {
+      setProps(() => p);
     }
     let o = owner = s.getOwner();
     s.onCleanup(() => {
@@ -114,37 +125,41 @@ export default function KeepAlivePage() {
     setCounter((prev) => prev + 1);
   }, 1000);
 
-  const Comp = createPersistentComponent<{ text: string }>(props => <>
+  const Comp = createPersistentComponent<{ text: string }>(props => {
+    let el!: lng.ElementNode;
+    let rect: Rect | undefined;
+
+    // A ref callback has no owner in Solid 2.0, so the effect is made here
+    // and the ref only hands it the element.
+    // will rerun on each "mount" change
+    s.createEffect(props, () => {
+      let r = getElementRect(el);
+
+      if (rect != null) {
+        el.lng.x = (el.lng.x ?? 0) - (r.x - rect.x);
+        el.lng.y = (el.lng.y ?? 0) - (r.y - rect.y);
+
+        el.animate({
+          x: Math.random() * 40,
+          y: Math.random() * 60,
+          alpha: 1,
+        }, {
+          duration: 250,
+          easing: 'ease-in-out',
+        }).start();
+      }
+
+      rect = r;
+    });
+
+    return <>
     <view
       color={Math.floor(Math.random() * 0xffffff) << 8 | 0xff}
       x={Math.random() * 40}
       y={Math.random() * 60}
       height={80}
       width={120}
-      ref={el => {
-        s.createEffect((rect: Rect | undefined) => {
-          // will rerun on each "mount" change
-          props()
-
-          let r = getElementRect(el);
-
-          if (rect != null) {
-            el.lng.x = (el.lng.x ?? 0) - (r.x - rect.x);
-            el.lng.y = (el.lng.y ?? 0) - (r.y - rect.y);
-
-            el.animate({
-              x: Math.random() * 40,
-              y: Math.random() * 60,
-              alpha: 1,
-            }, {
-              duration: 250,
-              easing: 'ease-in-out',
-            }).start();
-          }
-
-          return r
-        })
-      }}
+      ref={el}
       onCreate={el => {
         el.alpha = 0;
         el.animate({ alpha: 1 }, { duration: 250, easing: 'ease-in-out' })
@@ -162,7 +177,8 @@ export default function KeepAlivePage() {
         {props().text}
       </text>
     </view>
-  </>)
+  </>
+  })
 
   return <>
     <view display="flex" flexDirection="row">

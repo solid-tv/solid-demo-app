@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createSignal, onCleanup, onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 import theme from "theme";
 
@@ -69,7 +69,7 @@ function CountdownTimer(props: {
 }
 
 const CountdownTimerPage = () => {
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground(theme.backgroundDark);
   });
 

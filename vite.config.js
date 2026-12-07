@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
+import solidPlugin from "@solidjs/vite-plugin";
 import legacy from "@vitejs/plugin-legacy";
-// import devtools from "solid-devtools/vite";
 import hexColorTransform from "@lightningtv/vite-hex-transform";
 import { configDefaults } from "vitest/config";
 import path from "path";
@@ -151,15 +150,6 @@ export default defineConfig(({ mode }) => ({
     hexColorTransform({
       include: ["src/**/*.{ts,tsx,js,jsx}"]
     }),
-    // devtools({
-    //   /* features options - all disabled by default */
-    //   autoname: true,
-    //   locator: {
-    //     jsxLocation: true,
-    //     componentLocation: true,
-    //     targetIDE: "agy"
-    //   }
-    // }),
     solidPlugin({
       babel: {
         plugins: [mode !== "production" ? "@solidtv/solid/devtools/jsx-locator" : null].filter(Boolean)
@@ -231,7 +221,9 @@ export default defineConfig(({ mode }) => ({
     conditions: ["@solidtv/source", "browser", ...(mode !== "production" ? ["development"] : [])],
     dedupe: [
       "solid-js",
-      "solid-js/universal",
+      "@solidjs/signals",
+      "@solidjs/universal",
+      "@solidjs/web",
       "@solidjs/router",
       "@solidtv/renderer",
       "@solidtv/solid",
@@ -242,7 +234,7 @@ export default defineConfig(({ mode }) => ({
     ]
   },
   optimizeDeps: {
-    exclude: ["@solidtv/solid", "@solidtv/renderer", "solid-devtools"]
+    exclude: ["@solidtv/solid", "@solidtv/renderer"]
   },
   server: {
     port: 5174,
@@ -254,6 +246,9 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     exclude: [...configDefaults.exclude, "packages/template/*"],
+    // vite-plugin-solid set this itself; @solidjs/vite-plugin does not, and
+    // the api modules read window at import.
+    environment: "jsdom",
     globals: true
   }
 }));

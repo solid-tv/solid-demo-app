@@ -7,7 +7,7 @@ import {
 } from "@solidtv/solid/primitives";
 import Background from "../components/Background";
 import NavDrawer from "../components/NavDrawer/NavDrawer";
-import { Show, createEffect, createSignal, onCleanup } from "solid-js";
+import { Show, createMemo, createSignal, onCleanup } from "solid-js";
 
 declare module "@solidtv/solid" {
   // Augment the FocusManager KeyMap interface with our custom keys
@@ -44,18 +44,11 @@ const LeftNavWrapper = (props) => {
     return navDrawer.setFocus();
   }
 
-  const [showWidgets, setShowWidgets] = createSignal(true);
   const location = useLocation();
   const showOnPaths = ["/browse", "/entity"];
-  createEffect(() => {
+  const showWidgets = createMemo(() => {
     const currentPath = location.pathname;
-    let matchesPartial = showOnPaths.some((path) =>
-      currentPath.startsWith(path)
-    );
-    if (currentPath === "/") {
-      matchesPartial = true;
-    }
-    setShowWidgets(matchesPartial);
+    return currentPath === "/" || showOnPaths.some((path) => currentPath.startsWith(path));
   });
 
   const [lastKey, setLastKey] = createSignal<string>('Last key: undefined');

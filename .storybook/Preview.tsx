@@ -35,8 +35,10 @@ Config.fontSettings.fontSize = 32;
 Config.animationsEnabled = false;
 Config.focusDebug = false;
 
-const [currentStory, setCurrentStory] = createSignal<any>(null);
-const [currentBffInfo, setCurrentBffInfo] = createSignal<any>(undefined);
+// ownedWrite: the decorator below sets these while Storybook renders a story,
+// which is inside an owner; Solid 2.0 rejects such a write otherwise.
+const [currentStory, setCurrentStory] = createSignal<any>(null, { ownedWrite: true });
+const [currentBffInfo, setCurrentBffInfo] = createSignal<any>(undefined, { ownedWrite: true });
 
 let startRenderer = true;
 const solidRoot = typeof document !== "undefined" ? document.createElement("div") : null;

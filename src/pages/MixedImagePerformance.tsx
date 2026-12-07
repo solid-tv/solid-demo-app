@@ -1,5 +1,5 @@
 import { type NodeStyles } from "@solidtv/solid";
-import { createSignal, onMount, For, Show } from "solid-js";
+import { createSignal, onSettled, For, Show, untrack } from "solid-js";
 import api, { getImageUrl } from "../api";
 import { createImagePerfRun } from "./imagePerf";
 
@@ -73,7 +73,7 @@ const MixedImagePerformance = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     fetchImages();
   });
 
@@ -114,7 +114,10 @@ const MixedImagePerformance = () => {
       <view style={styles.container} autofocus={true}>
         <For each={images()}>
           {(item, index) => {
-            const i = index();
+            // Read once: the grid is laid out as it is built and never reordered.
+            // untrack marks that as deliberate (a <For> callback is not a
+            // tracking scope in Solid 2.0).
+            const i = untrack(index);
             /**
              * Index 0: Main Image
              * Index 1-10: Posters

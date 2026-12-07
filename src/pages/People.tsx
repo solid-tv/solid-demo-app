@@ -1,7 +1,8 @@
 import { ElementNode, Show, assertTruthy } from "@solidtv/solid";
 import { Column } from "@solidtv/solid/primitives";
 import { useParams } from "@solidjs/router";
-import { createResource, onMount } from "solid-js";
+import { onSettled } from "solid-js";
+import { createResource } from "../api/resource";
 import { TileRow } from "../components";
 import { setGlobalBackground } from "../state";
 import { useNavigate } from "@solidjs/router";
@@ -14,7 +15,7 @@ const People = () => {
   const params = useParams();
   const navigate = useNavigate();
 
-  const [data] = createResource(() => ({ ...params }), provider.getInfo);
+  const [data] = createResource<any, any>(() => ({ ...params }), provider.getInfo);
   const [credits] = createResource<any, Tile[]>(() => ({ ...params }), provider.getCredits);
 
   const Backdrop = {
@@ -33,7 +34,7 @@ const People = () => {
     navigate(entity.href);
   }
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#333333");
   });
 
@@ -65,7 +66,7 @@ const People = () => {
           <text skipFocus style={styles.RowTitle}>
             Credits
           </text>
-          <TileRow autofocus onEnter={onEnter} items={credits()} />
+          <TileRow autofocus onEnter={onEnter} items={credits()!} />
         </Show>
       </Column>
     </Show>

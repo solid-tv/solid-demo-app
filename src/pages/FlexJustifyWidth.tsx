@@ -1,4 +1,4 @@
-import { For, createSignal, onMount } from "solid-js";
+import { For, createSignal, onSettled } from "solid-js";
 import { ElementNode, IntrinsicNodeStyleProps } from "@solidtv/solid";
 import { Column } from "@solidtv/solid/primitives";
 import { setGlobalBackground } from "../state";
@@ -124,7 +124,7 @@ function Panel(props: { scenario: Scenario; after: boolean }) {
     setMeasurement(`width ${Math.round(container.width || 0)}   |   child x  ${xs}`);
   };
 
-  onMount(() => {
+  onSettled(() => {
     requestAnimationFrame(() => requestAnimationFrame(measure));
     // Layout can settle a frame or two later on slower devices.
     setTimeout(measure, 500);
@@ -200,7 +200,7 @@ function Card(props: { scenario: Scenario }) {
 }
 
 const FlexJustifyWidthPage = () => {
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#0e1218");
   });
 

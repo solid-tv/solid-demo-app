@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, IntrinsicTextNodeStyleProps, Text } from "@solidtv/solid";
-import { For, onMount } from "solid-js";
+import { For, onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 import theme from "theme";
 
@@ -259,7 +259,7 @@ function Section3() {
 const TextCenteringPage = () => {
   const active = getActiveBaseline();
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground(theme.backgroundDark);
   });
 

@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
+import solidPlugin from "@solidjs/vite-plugin";
 import hexColorTransform from "@lightningtv/vite-hex-transform";
 import path from "path";
 
@@ -80,7 +80,9 @@ export default defineConfig(({ mode }) => ({
     conditions: ["@solidtv/source"],
     dedupe: [
       "solid-js",
-      "solid-js/universal",
+      "@solidjs/signals",
+      "@solidjs/universal",
+      "@solidjs/web",
       "@solidjs/router",
       "@solidtv/renderer",
       "@solidtv/solid",
