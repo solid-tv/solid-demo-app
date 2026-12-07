@@ -64,10 +64,13 @@ function es5PolyfillsChunkPlugin() {
 // whitespace and mangles local names but keeps function and class names, so
 // on-device stack traces stay readable; "full" mangles everything.
 const LEGACY_MINIFY = process.env.LEGACY_MINIFY || "";
+// Every preset turns reduce_funcs off: with terser's default, renderer 2.0's
+// scene walk allocates on every node it visits (solid 1.8 build guidance).
+const TERSER_COMPRESS = { reduce_funcs: false };
 const TERSER_OPTIONS = {
-  "": { mangle: false, format: { comments: false, beautify: true } },
-  names: { keep_fnames: true, keep_classnames: true, format: { comments: false } },
-  full: { format: { comments: false } }
+  "": { mangle: false, compress: TERSER_COMPRESS, format: { comments: false, beautify: true } },
+  names: { compress: TERSER_COMPRESS, keep_fnames: true, keep_classnames: true, format: { comments: false } },
+  full: { compress: TERSER_COMPRESS, format: { comments: false } }
 }[LEGACY_MINIFY];
 if (TERSER_OPTIONS === undefined) throw new Error(`LEGACY_MINIFY=${LEGACY_MINIFY}: expected names or full`);
 
