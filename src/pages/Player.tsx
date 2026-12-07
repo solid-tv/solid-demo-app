@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, IntrinsicTextNodeStyleProps, hexColor } from "@solidtv/solid";
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 import { init, load, play } from "../video";
 import { useNavigate } from "@solidjs/router";
@@ -107,7 +107,7 @@ const Player = () => {
     fontWeight: 100
   };
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
     parent = document.querySelector('[data-testid="player"]') as HTMLElement;
     init(parent);

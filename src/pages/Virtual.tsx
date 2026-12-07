@@ -1,11 +1,13 @@
 import { LazyColumn } from "@solidtv/solid/primitives";
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 import { TitleRow } from "../components";
 import styles from "../styles";
 
 const VirtualPage = (props) => {
-  onMount(() => setGlobalBackground("#333"));
+  onSettled(() => {
+    setGlobalBackground("#333");
+  });
   const scrolls = ['auto', 'edge', 'always'] as const;
 
   const rows = [...props.data.rows.filter((item) => item.type !== 'Hero')];

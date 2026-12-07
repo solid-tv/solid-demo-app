@@ -13,7 +13,9 @@ import { debounce } from "@solid-primitives/scheduled";
 
 const Browse = (props) => {
   const preload = usePreloadRoute();
-  const [heroContent, setHeroContent] = createSignal({});
+  // ownedWrite: set from onSelectedChanged, which runs inside the focus
+  // manager's owner.
+  const [heroContent, setHeroContent] = createSignal({}, { ownedWrite: true });
   const navigate = useNavigate();
   let firstRun = true;
   let vgRef;

@@ -3,7 +3,9 @@ import { Row } from "@solidtv/solid/primitives";
 import { createSignal } from "solid-js";
 
 const Transition = () => {
-  const [shift, setShift] = createSignal(false);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [shift, setShift] = createSignal(false, { ownedWrite: true });
 
   const easing = "cubic-bezier(0.2,0.8,0.2,1)";
 

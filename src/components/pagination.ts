@@ -1,16 +1,19 @@
-import { createSignal, createComputed, batch, createResource } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 
 export function createInfiniteScroll(fetcher: (page: number) => Promise<any>) {
-  const [pages, setPages] = createSignal<any[]>([]);
-  const [page, setPage] = createSignal(1);
-  const [end, setEnd] = createSignal(false);
+  // ownedWrite: the grid asks for the next page from onEndReached, a key
+  // handler, which SolidTV's focus manager runs inside its owner; Solid 2.0
+  // rejects such a write otherwise.
+  const owned = { ownedWrite: true };
+  const [pages, setPages] = createSignal<any[]>([], owned);
+  const [page, setPage] = createSignal(1, owned);
+  const [end, setEnd] = createSignal(false, owned);
 
-  const [contents] = createResource(page, fetcher);
-
-  createComputed(() => {
-    const content = contents();
-    if (!content) return;
-    batch(() => {
+  // In place of createResource plus createComputed: fetch each page as the
+  // page number changes, and append it when it arrives.
+  createEffect(page, (index) => {
+    fetcher(index).then((content) => {
+      if (!content) return;
       if (content.length === 0) setEnd(true);
       setPages((p) => [...p, ...content]);
     });

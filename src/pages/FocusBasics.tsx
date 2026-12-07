@@ -1,7 +1,7 @@
 import { activeElement } from "@solidtv/solid";
 import { Row, Column } from "@solidtv/solid/primitives";
 import { setGlobalBackground } from "../state";
-import { createEffect, on } from "solid-js";
+import { createEffect } from "solid-js";
 import { Block } from "../components/";
 
 const FocusPage = () => {
@@ -9,13 +9,11 @@ const FocusPage = () => {
   let rowContainer, myBlock, redBlock;
 
   createEffect(
-    on(
-      activeElement,
-      (elm) => {
-        console.log(elm);
-      },
-      { defer: true }
-    )
+    activeElement,
+    (elm) => {
+      console.log(elm);
+    },
+    { defer: true }
   );
 
   return (

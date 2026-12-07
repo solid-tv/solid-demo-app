@@ -1,9 +1,11 @@
 import { View, Text } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
-import { createSignal, For, onMount } from "solid-js";
+import { createSignal, For, onSettled } from "solid-js";
 
 const Card = (props: { index: number }) => {
-  const [focused, setFocused] = createSignal(false);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [focused, setFocused] = createSignal(false, { ownedWrite: true });
 
   return (
     <View
@@ -32,7 +34,7 @@ const Card = (props: { index: number }) => {
 export default function ComplexFlexCaps() {
   performance.mark("complexflexcaps-start");
 
-  onMount(() => {
+  onSettled(() => {
     performance.mark("complexflexcaps-end");
     performance.measure("ComplexFlexCaps Render", "complexflexcaps-start", "complexflexcaps-end");
     const measure = performance.getEntriesByName("ComplexFlexCaps Render").slice(-1)[0];

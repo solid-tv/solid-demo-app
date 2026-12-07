@@ -1,4 +1,4 @@
-import { createEffect, on, createSignal, createMemo } from "solid-js";
+import { createEffect, createSignal, createMemo } from "solid-js";
 import {
   ElementNode, activeElement, NodeProps } from "@solidtv/solid";
 import { Grid } from "@solidtv/solid/primitives";
@@ -20,22 +20,20 @@ const TMDB = (props) => {
   );
 
   createEffect(
-    on(
-      activeElement,
-      (elm) => {
-        if (!elm) return;
+    activeElement,
+    (elm) => {
+      if (!elm) return;
 
-        if (firstRun) {
-          elm.backdrop && setGlobalBackground(elm.backdrop);
-          elm.heroContent && setHeroContent(elm.heroContent);
-          firstRun = false;
-        } else {
-          elm.backdrop && delayedBackgrounds(elm.backdrop);
-          elm.heroContent && delayedHero(elm.heroContent);
-        }
-      },
-      { defer: true }
-    )
+      if (firstRun) {
+        elm.backdrop && setGlobalBackground(elm.backdrop);
+        elm.heroContent && setHeroContent(elm.heroContent);
+        firstRun = false;
+      } else {
+        elm.backdrop && delayedBackgrounds(elm.backdrop);
+        elm.heroContent && delayedHero(elm.heroContent);
+      }
+    },
+    { defer: true }
   );
 
   function onSelectedChanged(this: ElementNode, selectedIndex, column, row) {

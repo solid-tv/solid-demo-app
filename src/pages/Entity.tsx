@@ -1,7 +1,7 @@
 import { ElementNode, Show, assertTruthy, setActiveElement } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
 
-import { createEffect, on, createSignal } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { TileRow, Button } from "../components";
 import { setGlobalBackground } from "../state";
 import ContentBlock from "../components/ContentBlock";
@@ -10,18 +10,18 @@ import styles from "../styles";
 //import * as player from "../video";
 
 const Entity = (props) => {
-  const [backdropAlpha, setBackdropAlpha] = createSignal(0);
-  const [playFocused, setPlayFocused] = createSignal(false);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [backdropAlpha, setBackdropAlpha] = createSignal(0, { ownedWrite: true });
+  const [playFocused, setPlayFocused] = createSignal(false, { ownedWrite: true });
   const navigate = useNavigate();
 
   createEffect(
-    on(
-      props.data.entity,
-      (data) => {
-        setGlobalBackground(data.backgroundImage);
-      },
-      { defer: true }
-    )
+    () => props.data.entity(),
+    (data) => {
+      if (data) setGlobalBackground(data.backgroundImage);
+    },
+    { defer: true }
   );
 
   const columnY = 640;

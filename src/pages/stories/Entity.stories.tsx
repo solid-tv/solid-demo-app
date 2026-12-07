@@ -1,6 +1,6 @@
 import { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createSignal } from "solid-js";
-import { Router, Route } from "@solidjs/router";
+import { createRouter } from "@solidjs/router";
 import Entity from "../Entity";
 import { FIXED_POSTERS } from "./utils";
 
@@ -36,26 +36,21 @@ const createEntityPayload = (type: "movie" | "series", id: number) => {
   return { entity, recommendations, credits };
 };
 
-export const MovieEntity: Story = {
-  render: () => {
-    const data = createEntityPayload("movie", 101);
+// Solid Router 2.0 builds a router from a route table: there is no <Router>
+// or <Route> component to wrap the page in.
+const renderEntity = (type: "movie" | "series", id: number) => {
+  const data = createEntityPayload(type, id);
+  const StoryRouter = createRouter({
+    routes: [{ path: "*all", component: () => <Entity data={data} /> }]
+  });
 
-    return (
-      <Router>
-        <Route path="*all" component={() => <Entity data={data} />} />
-      </Router>
-    );
-  }
+  return <StoryRouter />;
+};
+
+export const MovieEntity: Story = {
+  render: () => renderEntity("movie", 101)
 };
 
 export const TvEntity: Story = {
-  render: () => {
-    const data = createEntityPayload("series", 202);
-
-    return (
-      <Router>
-        <Route path="*all" component={() => <Entity data={data} />} />
-      </Router>
-    );
-  }
+  render: () => renderEntity("series", 202)
 };

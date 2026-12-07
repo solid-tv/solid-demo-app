@@ -1,6 +1,6 @@
 import { ElementNode, IntrinsicNodeStyleProps } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import styles from "../styles";
 import { setGlobalBackground } from "../state";
 
@@ -31,13 +31,15 @@ const FlexPage = () => {
     return <view {...props} style={styles} />;
   }
 
-  const [columnY, setColumnY] = createSignal(50);
+  // ownedWrite: set from key and focus handlers, which SolidTV's focus manager
+  // runs inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [columnY, setColumnY] = createSignal(50, { ownedWrite: true });
   function onFocus(this: ElementNode) {
     this.children[this.selected || 0].setFocus();
     setColumnY(150 + (this.y || 0) * -1);
   }
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#333333");
   });
 

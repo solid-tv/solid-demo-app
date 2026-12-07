@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, Text, combineStyles, hexColor } from "@solidtv/solid";
-import { Show, children, createSignal, onMount } from "solid-js";
+import { Show, children, createSignal, onSettled, untrack } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 const CreatePage = () => {
@@ -34,7 +34,7 @@ const CreatePage = () => {
   };
 
   let myBox, childRef;
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
     myBox.animate({ x: 100 }, { duration: 2000 }).start();
   });
@@ -70,10 +70,13 @@ const CreatePage = () => {
   function ChildTest(props) {
     // This causes a parent not rendered error since we're rendering it twice in the template
     const resolved = children(() => props.children);
+    // Made once, before the JSX: next to a spread, Solid 2.0 would build an
+    // inline call again each time any prop of the element changes.
+    const style = untrack(() => combineStyles(someOtherStyle, props.style, styleChild));
     return (
       <view
         {...props}
-        style={combineStyles(someOtherStyle, props.style, styleChild)}
+        style={style}
       >
         <view id="child1" width={100} height={100} color={"#ff0000"} y={25}>
           {resolved()}

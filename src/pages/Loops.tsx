@@ -1,4 +1,4 @@
-import { createSignal, For, Index } from "solid-js";
+import { createSignal, For } from "solid-js";
 
 import { LazyRow, Column, Row } from "@solidtv/solid/primitives";
 import { List } from "@solid-primitives/list";
@@ -6,7 +6,9 @@ import { Poster } from "../components";
 import { setGlobalBackground } from "../state";
 
 const Loops = (props) => {
-  const [activeRow, setActiveRow] = createSignal(props.data.rows[0]);
+  // ownedWrite: set from onKeyPress, which SolidTV's focus manager runs inside
+  // its owner; Solid 2.0 rejects such a write otherwise.
+  const [activeRow, setActiveRow] = createSignal(props.data.rows[0], { ownedWrite: true });
 
   let contentBlock,
     currentIndex = 0,
@@ -95,9 +97,9 @@ const Loops = (props) => {
             Index Loop
           </text>
           <Row gap={20} y={40} display="block">
-            <Index each={activeRow()?.items()}>
+            <For each={activeRow()?.items()} keyed={false}>
               {(item, index) => <Poster x={index * 210} {...item()} />}
-            </Index>
+            </For>
           </Row>
         </view>
 
@@ -121,7 +123,7 @@ const Loops = (props) => {
             List Loop
           </text>
           <Row gap={20} y={40} display="block">
-            <List each={activeRow()?.items()}>
+            <List recycle each={activeRow()?.items()}>
               {(item, index) => (
                 <Poster
                   x={index() * 210}

@@ -1,6 +1,6 @@
 import { type IntrinsicNodeProps, type NodeProps, Dynamic } from "@solidtv/solid";
 import { Column, Row, VirtualRow, Image, useMouse } from "@solidtv/solid/primitives";
-import { createEffect, createSignal, For, Index, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import styles, { buttonStyles } from "../styles";
 import { type Tile } from "../api/formatters/ItemFormatter";
 
@@ -99,9 +99,9 @@ export interface TileRowProps extends IntrinsicNodeProps {
 export function TileRow(props: TileRowProps) {
   return (
     <Row {...props} style={styles.Row}>
-      <Index each={props.items}>
+      <For each={props.items} keyed={false}>
         {(item, index) => <Thumbnail item={item()} announceContext={`${index + 1} of ${props.items.length}`} />}
-      </Index>
+      </For>
     </Row>
   );
 }
@@ -117,28 +117,31 @@ export function Button(props) {
 export function AssetPanel(props) {
   let panelRef, actionRef;
 
-  createEffect(() => {
-    if (props.open) {
-      panelRef
-        .animate(
-          {
-            x: 1470
-          },
-          { duration: 400, easing: "ease-in-out" }
-        )
-        .start();
-      actionRef.setFocus();
-    } else if (panelRef.rendered) {
-      panelRef
-        .animate(
-          {
-            x: 1920
-          },
-          { duration: 400, easing: "ease-in-out" }
-        )
-        .start();
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (open) {
+        panelRef
+          .animate(
+            {
+              x: 1470
+            },
+            { duration: 400, easing: "ease-in-out" }
+          )
+          .start();
+        actionRef.setFocus();
+      } else if (panelRef.rendered) {
+        panelRef
+          .animate(
+            {
+              x: 1920
+            },
+            { duration: 400, easing: "ease-in-out" }
+          )
+          .start();
+      }
     }
-  });
+  );
 
   return (
     <view {...props} x={1920} ref={panelRef} color={"#000000"} width={450} height={1080} zIndex={5}>
@@ -318,7 +321,8 @@ export function Hero(
     };
   }
 ) {
-  const [hasFocus, setHasFocus] = createSignal(false);
+  // ownedWrite: focus changes during a key press, inside the focus manager's owner.
+  const [hasFocus, setHasFocus] = createSignal(false, { ownedWrite: true });
   return (
     <view {...props} src={props.item.backdrop} style={heroStyles} onFocusChanged={setHasFocus} forwardStates>
       <view transition={{ alpha: heroTransition }} alpha={hasFocus() ? 1 : 0}>

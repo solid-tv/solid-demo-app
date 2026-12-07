@@ -15,20 +15,52 @@ function fadeOut(el: lng.ElementNode) {
     .waitUntilStopped();
 }
 
+// Solid 2.0 renamed Suspense to Loading, and createResource is gone: a memo
+// that returns a promise takes its place, and a read of it waits under the
+// nearest <Loading>.
 export default function SuspensePage() {
 
   setGlobalBackground("#000000")
 
   let lastCount = 0;
 
-  const [data, {refetch}] = s.createResource(async () => {
+  // ownedWrite: set from onEnter, which the focus manager runs inside its owner.
+  const [request, setRequest] = s.createSignal(0, {ownedWrite: true});
+
+  const data = s.createMemo(async () => {
+    request();
     await new Promise(r => setTimeout(r, 1600));
     return ++lastCount
   })
 
+  // Count will persist even after refetch
+  const [count, setCount] = s.createSignal(0);
+  let content: lng.ElementNode | undefined;
+
+  // A ref callback has no owner in Solid 2.0, so what the 1.x page set up in
+  // one is set up here, once the page has settled.
+  s.onSettled(() => {
+    const interval = setInterval(() => {
+      setCount(prev => prev + 1);
+    }, 200);
+
+    return () => {
+      clearInterval(interval)
+      // `preserve` keeps the element when it leaves the tree, so it is
+      // destroyed by hand when the page goes.
+      content?.destroy();
+    };
+  });
+
+  s.createEffect(count, (value) => {
+    console.log("count", value);
+  });
+
   return <>
     <view forwardFocus={0}>
-      <s.Suspense fallback={<>
+      {/* `on`: a boundary that has shown its content keeps it while the data
+          is fetched again, unless what it names here changed. */}
+      <s.Loading on={request()} fallback={<>
         <view
           onCreate={fadeIn}
           onDestroy={fadeOut}
@@ -41,37 +73,17 @@ export default function SuspensePage() {
         <view
           autofocus
           preserve
+          ref={content}
           onCreate={fadeIn}
           onRender={fadeIn}
           onRemove={fadeOut}
-          onEnter={() => {refetch()}}
+          onEnter={() => {setRequest(r => r + 1)}}
           display="flex"
           center
-          ref={(elm) => {
-
-            // Count will persist even after refetch
-            const [count, setCount] = s.createSignal(0);
-
-            s.onMount(() => {
-              const interval = setInterval(() => {
-                setCount(prev => prev + 1);
-              }, 200);
-
-              s.onCleanup(() => {
-                clearInterval(interval)
-                elm.destroy();
-              });
-            });
-
-            // This effect will be suspensed when the data is loading
-            s.createEffect(() => {
-              console.log("count", count());
-            })
-          }}
         >
           <text>Hello World{'!'.repeat(data() ?? 0)} (Press Enter to refetch)</text>
         </view>
-      </s.Suspense>
+      </s.Loading>
     </view>
   </>
 };

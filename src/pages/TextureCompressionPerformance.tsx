@@ -1,5 +1,5 @@
 import { type NodeStyles, TextStyles } from "@solidtv/solid";
-import { createSignal, onMount, For } from "solid-js";
+import { createSignal, onSettled, For, untrack } from "solid-js";
 
 const TextureCompressionPerformance = () => {
   const [images, setImages] = createSignal<any[]>([]);
@@ -62,7 +62,7 @@ const TextureCompressionPerformance = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     fetchImages();
   });
 
@@ -97,8 +97,12 @@ const TextureCompressionPerformance = () => {
       <view style={styles.container} autofocus={true}>
         <For each={images()}>
           {(item, index) => {
-            const col = index() % 5;
-            const row = Math.floor(index() / 5);
+            // Read once: the grid is laid out as it is built and never reordered.
+            // untrack marks that as deliberate (a <For> callback is not a
+            // tracking scope in Solid 2.0).
+            const position = untrack(index);
+            const col = position % 5;
+            const row = Math.floor(position / 5);
 
             // Screen 1920x1080
             // Padding Left: 175

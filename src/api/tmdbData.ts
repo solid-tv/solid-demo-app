@@ -1,6 +1,6 @@
 import api from ".";
 import { convertItemsToTiles } from "./formatters/ItemFormatter";
-import { createResource, createSignal } from "solid-js";
+import { createResource } from "./resource";
 
 const handleResults = (response) => {
   return response

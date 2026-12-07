@@ -1,22 +1,23 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { ElementNode } from "@solidtv/solid";
 import { Poster } from "../components";
 import { setGlobalBackground } from "../state";
 import { List } from "@solid-primitives/list";
 
 const Loops = (props) => {
-  const [allItems, setAllItems] = createSignal<any[]>([]);
-  const [displayedItems, setDisplayedItems] = createSignal<any[]>([]);
-  const [resetCounter, setResetCounter] = createSignal(1);
+  // ownedWrite: set from key handlers, which SolidTV's focus manager runs
+  // inside its owner; Solid 2.0 rejects such a write otherwise.
+  const [displayedItems, setDisplayedItems] = createSignal<any[]>([], { ownedWrite: true });
+  const [resetCounter, setResetCounter] = createSignal(1, { ownedWrite: true });
   const displaySize = 5;
   const bufferSize = 2; // Number of items to load ahead
   let currentIndex = 0,
     solidLogo;
 
-  createEffect(() => {
-    // Flatten all rows into a single array, add empty item for initial offscreen item
-    const all = [{}, ...props.data.rows.map((row) => row.items()).flat()];
-    setAllItems(all);
+  // Flatten all rows into a single array, add empty item for initial offscreen item
+  const allItems = createMemo((): any[] => [{}, ...props.data.rows.map((row) => row.items()).flat()]);
+
+  createEffect(allItems, (all) => {
     setDisplayedItems(all.slice(0, displaySize + bufferSize));
   });
 
@@ -122,7 +123,7 @@ const Loops = (props) => {
             onDown={reset}
             y={55}
           >
-            <List each={displayedItems()}>
+            <List recycle each={displayedItems()}>
               {(item, index) => {
                 const isEdgeItem = () =>
                   index() === 0 || index() === displayedItems().length - 1;

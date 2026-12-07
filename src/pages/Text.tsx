@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, IntrinsicTextNodeStyleProps, Text, hexColor } from "@solidtv/solid";
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 const TextPage = () => {
@@ -100,7 +100,7 @@ const TextPage = () => {
     fontWeight: "regular"
   };
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
   });
 
