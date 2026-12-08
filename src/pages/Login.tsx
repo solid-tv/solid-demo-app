@@ -1,5 +1,5 @@
 
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { Column } from "@solidtv/solid/primitives";
 import { setGlobalBackground } from "../state";
 import Input from "../components/Input";
@@ -206,7 +206,8 @@ const LoginPage = () => {
     fontWeight: "bold"
   } as const;
 
-  const keyEvent = createSignal("");
+  // Written from the keyboard's onEnter key handler.
+  const keyEvent = createSignal("", { ownedWrite: true });
   const valueSignal = createSignal("");
   const [_keyEvent, setKeyEvent] = keyEvent;
 
@@ -222,7 +223,7 @@ const LoginPage = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
   });
 

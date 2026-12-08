@@ -1,5 +1,5 @@
 import { type NodeStyles, TextStyles } from "@solidtv/solid";
-import { createSignal, onMount, For, Show } from "solid-js";
+import { createSignal, onSettled, For, Show } from "solid-js";
 import api, { getImageUrl } from "../api";
 import { createImagePerfRun } from "./imagePerf";
 
@@ -67,7 +67,7 @@ const ImagePerformance = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     fetchImages();
   });
 

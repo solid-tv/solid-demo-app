@@ -13,7 +13,8 @@ import { debounce } from "@solid-primitives/scheduled";
 
 const Browse = (props) => {
   const preload = usePreloadRoute();
-  const [heroContent, setHeroContent] = createSignal({});
+  // Written from onSelectedChanged, which a key press calls.
+  const [heroContent, setHeroContent] = createSignal({}, { ownedWrite: true });
   const navigate = useNavigate();
   let firstRun = true;
   let vgRef;

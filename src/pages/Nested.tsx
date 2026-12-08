@@ -27,7 +27,8 @@ const NestedButtonColumns = () => {
     },
   };
 
-  const [currentIndex, setCurrentIndex] = createSignal(0);
+  // Written from onSelectedChanged, which a key press calls.
+  const [currentIndex, setCurrentIndex] = createSignal(0, { ownedWrite: true });
 
   return (
     <Column style={styles.container} scroll="none">

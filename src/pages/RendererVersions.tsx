@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, IntrinsicTextNodeStyleProps } from "@solidtv/solid";
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 // Oldest first per package: 156..1101 are @solidtv/renderer releases (1101 is
@@ -25,9 +25,10 @@ const knownVersions: (number | "Current")[] = [
 ];
 
 const RendererVersionsPage = () => {
-  const [version, setVersion] = createSignal<number | "Current">("Current");
+  // Written from the arrow-key handlers.
+  const [version, setVersion] = createSignal<number | "Current">("Current", { ownedWrite: true });
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
   });
 

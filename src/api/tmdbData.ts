@@ -1,6 +1,6 @@
 import api from ".";
 import { convertItemsToTiles } from "./formatters/ItemFormatter";
-import { createResource, createSignal } from "solid-js";
+import { createAsyncValue } from "./asyncValue";
 
 const handleResults = (response) => {
   return response
@@ -48,7 +48,7 @@ type RowItem = {
 export function destroyData() {
   const heroRow = {
     title: "Best Adventure and Action movies",
-    items: createResource(() => fetchGenreMovies(["adventure", "action"]))[0],
+    items: createAsyncValue(() => fetchGenreMovies(["adventure", "action"]))[0],
     type: "Hero",
     height: 800
   } as const;
@@ -59,39 +59,39 @@ export function destroyData() {
 }
 export function tmdbData() {
   const rows: RowItem[] = [];
-  const popularMovies = createResource(() => fetchPopular("movie"));
+  const popularMovies = createAsyncValue(() => fetchPopular("movie"));
   rows.push({
     title: "Popular Movies",
     items: popularMovies[0],
-    setItems: popularMovies[1].mutate,
+    setItems: popularMovies[1],
     type: "Poster",
     height: 328
   });
 
   rows.push({
     title: "Best Western movies",
-    items: createResource(() => fetchGenreMovies(["Western"]))[0],
+    items: createAsyncValue(() => fetchGenreMovies(["Western"]))[0],
     type: "Hero",
     height: 720
   });
 
   rows.push({
     title: "Best Comedy movies",
-    items: createResource(() => fetchGenreMovies(["Comedy"]))[0],
+    items: createAsyncValue(() => fetchGenreMovies(["Comedy"]))[0],
     type: "PosterTitle",
     height: 400
   });
 
   rows.push({
     title: "Popular TV shows",
-    items: createResource(() => fetchPopular("tv"))[0],
+    items: createAsyncValue(() => fetchPopular("tv"))[0],
     type: "PosterTitle",
     height: 400
   });
 
   const heroRow = {
     title: "Best Adventure and Action movies",
-    items: createResource(() => fetchGenreMovies(["adventure", "action"]))[0],
+    items: createAsyncValue(() => fetchGenreMovies(["adventure", "action"]))[0],
     type: "Hero",
     height: 720
   } as const;
@@ -99,28 +99,28 @@ export function tmdbData() {
 
   rows.push({
     title: "Best Animations",
-    items: createResource(() => fetchGenreMovies("Animation"))[0],
+    items: createAsyncValue(() => fetchGenreMovies("Animation"))[0],
     type: "PosterTitle",
     height: 400
   });
 
   rows.push({
     title: "Best TV Movie Movies",
-    items: createResource(() => fetchGenreMovies("TV Movie"))[0],
+    items: createAsyncValue(() => fetchGenreMovies("TV Movie"))[0],
     type: "PosterTitle",
     height: 400
   });
 
   rows.push({
     title: "Best Science Fiction movies",
-    items: createResource(() => fetchGenreMovies("Science Fiction"))[0],
+    items: createAsyncValue(() => fetchGenreMovies("Science Fiction"))[0],
     type: "Hero",
     height: 720
   });
 
   rows.push({
     title: "Best War Movies",
-    items: createResource(() => fetchGenreMovies("War"))[0],
+    items: createAsyncValue(() => fetchGenreMovies("War"))[0],
     type: "PosterTitle",
     height: 400
   });

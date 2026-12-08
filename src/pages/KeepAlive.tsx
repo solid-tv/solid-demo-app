@@ -35,20 +35,24 @@ import * as lng from "@solidtv/solid";
  * ```
  */
 function createPersistentComponent<T extends Record<string, any>>(
-  fn: (props: s.Accessor<T>) => s.JSX.Element,
+  fn: (props: s.Accessor<T>) => lng.JSX.Element,
 ): s.Component<T> {
-  let result: s.JSX.Element
+  let result: lng.JSX.Element
   let owner: s.Owner | null
   let dispose: (() => void) | null = null
-  let [props, setProps] = s.createSignal(null as any as T)
+  // Written from the component body below.
+  let [props, setProps] = s.createSignal<T>(null as any, { ownedWrite: true })
   let detachedOwner = s.getOwner()
   return p => {
     setProps(() => p);
     if (dispose == null) {
-      s.createRoot(d => {
-        dispose = d;
-        result = fn(props);
-      }, detachedOwner)
+      // Solid 2.0's createRoot takes no owner: it is owned by the current one.
+      s.runWithOwner(detachedOwner, () =>
+        s.createRoot(d => {
+          dispose = d;
+          result = fn(props);
+        })
+      )
     }
     let o = owner = s.getOwner();
     s.onCleanup(() => {
@@ -114,37 +118,39 @@ export default function KeepAlivePage() {
     setCounter((prev) => prev + 1);
   }, 1000);
 
-  const Comp = createPersistentComponent<{ text: string }>(props => <>
+  const Comp = createPersistentComponent<{ text: string }>(props => {
+  // A ref callback cannot create an effect in Solid 2.0: create it here, and
+  // let the ref hand it the node.
+  let el!: lng.ElementNode;
+  let lastRect: Rect | undefined;
+  s.createEffect(props, () => {
+    // reruns on each "mount" change
+    let r = getElementRect(el);
+
+    if (lastRect != null) {
+      el.lng.x = (el.lng.x ?? 0) - (r.x - lastRect.x);
+      el.lng.y = (el.lng.y ?? 0) - (r.y - lastRect.y);
+
+      el.animate({
+        x: Math.random() * 40,
+        y: Math.random() * 60,
+        alpha: 1,
+      }, {
+        duration: 250,
+        easing: 'ease-in-out',
+      }).start();
+    }
+
+    lastRect = r;
+  });
+  return <>
     <view
       color={Math.floor(Math.random() * 0xffffff) << 8 | 0xff}
       x={Math.random() * 40}
       y={Math.random() * 60}
       height={80}
       width={120}
-      ref={el => {
-        s.createEffect((rect: Rect | undefined) => {
-          // will rerun on each "mount" change
-          props()
-
-          let r = getElementRect(el);
-
-          if (rect != null) {
-            el.lng.x = (el.lng.x ?? 0) - (r.x - rect.x);
-            el.lng.y = (el.lng.y ?? 0) - (r.y - rect.y);
-
-            el.animate({
-              x: Math.random() * 40,
-              y: Math.random() * 60,
-              alpha: 1,
-            }, {
-              duration: 250,
-              easing: 'ease-in-out',
-            }).start();
-          }
-
-          return r
-        })
-      }}
+      ref={el}
       onCreate={el => {
         el.alpha = 0;
         el.animate({ alpha: 1 }, { duration: 250, easing: 'ease-in-out' })
@@ -162,7 +168,8 @@ export default function KeepAlivePage() {
         {props().text}
       </text>
     </view>
-  </>)
+  </>
+  })
 
   return <>
     <view display="flex" flexDirection="row">

@@ -3,7 +3,8 @@ import { Row } from "@solidtv/solid/primitives";
 import { createSignal } from "solid-js";
 
 const Transition = () => {
-  const [shift, setShift] = createSignal(false);
+  // Written from onClick, which useMouse runs inside its owner.
+  const [shift, setShift] = createSignal(false, { ownedWrite: true });
 
   const easing = "cubic-bezier(0.2,0.8,0.2,1)";
 

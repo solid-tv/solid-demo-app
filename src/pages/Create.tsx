@@ -1,5 +1,5 @@
 import { IntrinsicNodeStyleProps, Text, combineStyles, hexColor } from "@solidtv/solid";
-import { Show, children, createSignal, onMount } from "solid-js";
+import { Show, children, createSignal, onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 const CreatePage = () => {
@@ -34,7 +34,7 @@ const CreatePage = () => {
   };
 
   let myBox, childRef;
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
     myBox.animate({ x: 100 }, { duration: 2000 }).start();
   });

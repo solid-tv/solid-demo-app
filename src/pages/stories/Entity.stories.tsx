@@ -1,6 +1,6 @@
 import { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createSignal } from "solid-js";
-import { Router, Route } from "@solidjs/router";
+import { createRouter } from "@solidjs/router";
 import Entity from "../Entity";
 import { FIXED_POSTERS } from "./utils";
 
@@ -40,11 +40,12 @@ export const MovieEntity: Story = {
   render: () => {
     const data = createEntityPayload("movie", 101);
 
-    return (
-      <Router>
-        <Route path="*all" component={() => <Entity data={data} />} />
-      </Router>
-    );
+    // Solid Router 2.0: routes are data, and the router is made from them.
+    const Router = createRouter({
+      routes: [{ path: "*all", component: () => <Entity data={data} /> }]
+    });
+
+    return <Router />;
   }
 };
 
@@ -52,10 +53,11 @@ export const TvEntity: Story = {
   render: () => {
     const data = createEntityPayload("series", 202);
 
-    return (
-      <Router>
-        <Route path="*all" component={() => <Entity data={data} />} />
-      </Router>
-    );
+    // Solid Router 2.0: routes are data, and the router is made from them.
+    const Router = createRouter({
+      routes: [{ path: "*all", component: () => <Entity data={data} /> }]
+    });
+
+    return <Router />;
   }
 };

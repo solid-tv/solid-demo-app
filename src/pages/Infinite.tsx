@@ -6,19 +6,22 @@ import { List } from "@solid-primitives/list";
 
 const Loops = (props) => {
   const [allItems, setAllItems] = createSignal<any[]>([]);
-  const [displayedItems, setDisplayedItems] = createSignal<any[]>([]);
-  const [resetCounter, setResetCounter] = createSignal(1);
+  // Both written from key handlers (onLeft, onRight, onUp, onDown).
+  const [displayedItems, setDisplayedItems] = createSignal<any[]>([], { ownedWrite: true });
+  const [resetCounter, setResetCounter] = createSignal(1, { ownedWrite: true });
   const displaySize = 5;
   const bufferSize = 2; // Number of items to load ahead
   let currentIndex = 0,
     solidLogo;
 
-  createEffect(() => {
+  createEffect(
     // Flatten all rows into a single array, add empty item for initial offscreen item
-    const all = [{}, ...props.data.rows.map((row) => row.items()).flat()];
-    setAllItems(all);
-    setDisplayedItems(all.slice(0, displaySize + bufferSize));
-  });
+    (): any[] => [{}, ...props.data.rows.map((row) => row.items()).flat()],
+    (all) => {
+      setAllItems(all);
+      setDisplayedItems(all.slice(0, displaySize + bufferSize));
+    }
+  );
 
   function updateDisplayedItems() {
     const items = allItems();
@@ -122,7 +125,7 @@ const Loops = (props) => {
             onDown={reset}
             y={55}
           >
-            <List each={displayedItems()}>
+            <List recycle each={displayedItems()}>
               {(item, index) => {
                 const isEdgeItem = () =>
                   index() === 0 || index() === displayedItems().length - 1;

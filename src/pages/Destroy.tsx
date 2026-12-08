@@ -1,4 +1,4 @@
-import { createEffect, on, createSignal, Show, onMount } from "solid-js";
+import { createEffect, createSignal, Show, onSettled } from "solid-js";
 
 import { Hero } from "../components";
 import { setGlobalBackground } from "../state";
@@ -12,12 +12,16 @@ type hero = {
 
 const Destroy = (props) => {
   const [heroContent, setHeroContent] = createSignal<hero>();
-  const [heroIndex, setHeroIndex] = createSignal(0);
+  // Written from the onUp / onDown key handlers.
+  const [heroIndex, setHeroIndex] = createSignal(0, { ownedWrite: true });
 
-  onMount(() => setGlobalBackground("#333"));
+  onSettled(() => {
+    setGlobalBackground("#333");
+  });
 
   createEffect(
-    on([props.data.heroRow.items, heroIndex], ([heros, index]) => {
+    () => [props.data.heroRow.items(), heroIndex()] as const,
+    ([heros, index]) => {
       if (heros) setHeroContent(heros[index]);
       // preload next image
       if (heros && index < heros.length - 1) {
@@ -25,7 +29,7 @@ const Destroy = (props) => {
         img.crossOrigin = "anonymous"; // Enable CORS
         img.src = heros[index + 1].backdrop;
       }
-    })
+    }
   );
 
   function onDown() {

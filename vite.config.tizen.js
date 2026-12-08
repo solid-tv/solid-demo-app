@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
+import solidPlugin from "@solidjs/vite-plugin";
 import hexColorTransform from "@lightningtv/vite-hex-transform";
 import path from "path";
 
@@ -43,8 +43,7 @@ function classicEntryScriptPlugin() {
 export default defineConfig(({ mode }) => ({
   define: {
     __DEV__: mode !== "production",
-    __enableCompressedTextures__: false,
-    LIGHTNING_DOM_RENDERING: false
+    __enableCompressedTextures__: false
   },
   plugins: [
     queueMicrotaskPolyfillPlugin(),
@@ -80,7 +79,8 @@ export default defineConfig(({ mode }) => ({
     conditions: ["@solidtv/source"],
     dedupe: [
       "solid-js",
-      "solid-js/universal",
+      "@solidjs/universal",
+      "@solidjs/web",
       "@solidjs/router",
       "@solidtv/renderer",
       "@solidtv/solid",

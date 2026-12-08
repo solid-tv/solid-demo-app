@@ -1,19 +1,19 @@
-import { createResource } from "solid-js";
+import { createAsyncValue } from "./asyncValue";
 import * as provider from "./providers/entity";
 import type { Tile } from "./formatters/ItemFormatter";
 
 export function entityPreload({ params, intent }) {
-  const [entity] = createResource(() => ({ ...params }), provider.getInfo);
+  const [entity] = createAsyncValue(() => ({ ...params }), provider.getInfo);
 
   if (intent === "preload") {
     return;
   }
 
-  const [credits] = createResource<any, Tile[]>(
+  const [credits] = createAsyncValue<any, Tile[]>(
     () => ({ ...params }),
     provider.getCredits
   );
-  const [recommendations] = createResource<any, Tile[]>(
+  const [recommendations] = createAsyncValue<any, Tile[]>(
     () => ({ ...params }),
     provider.getRecommendations
   );

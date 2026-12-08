@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
+import solidPlugin from "@solidjs/vite-plugin";
 import legacy from "@vitejs/plugin-legacy";
-// import devtools from "solid-devtools/vite";
 import hexColorTransform from "@lightningtv/vite-hex-transform";
 import { configDefaults } from "vitest/config";
 import path from "path";
@@ -141,25 +140,20 @@ const LEGACY_POLYFILL_OPTIONS = {
 if (LEGACY_POLYFILL_OPTIONS === undefined)
   throw new Error(`LEGACY_POLYFILLS=${LEGACY_POLYFILLS}: expected narrow or native`);
 
+// SOLIDTV_DOM=true builds (or serves) the app on SolidTV's DOM renderer instead
+// of WebGL. The renderer is chosen at build time by the @solidtv/dom resolve
+// condition; a build holds one of the two.
+const DOM_RENDERING = process.env.SOLIDTV_DOM === "true";
+
 export default defineConfig(({ mode }) => ({
   define: {
     __DEV__: mode !== "production",
-    __enableCompressedTextures__: true,
-    LIGHTNING_DOM_RENDERING: true
+    __enableCompressedTextures__: true
   },
   plugins: [
     hexColorTransform({
       include: ["src/**/*.{ts,tsx,js,jsx}"]
     }),
-    // devtools({
-    //   /* features options - all disabled by default */
-    //   autoname: true,
-    //   locator: {
-    //     jsxLocation: true,
-    //     componentLocation: true,
-    //     targetIDE: "agy"
-    //   }
-    // }),
     solidPlugin({
       babel: {
         plugins: [mode !== "production" ? "@solidtv/solid/devtools/jsx-locator" : null].filter(Boolean)
@@ -228,10 +222,16 @@ export default defineConfig(({ mode }) => ({
       ...linkPackage("@solidtv/renderer", process.env.SOLIDTV_RENDERER_DIR),
       ...linkPackage("@solidtv/solid", process.env.SOLIDTV_SOLID_DIR)
     ],
-    conditions: ["@solidtv/source", "browser", ...(mode !== "production" ? ["development"] : [])],
+    conditions: [
+      ...(DOM_RENDERING ? ["@solidtv/dom"] : []),
+      "@solidtv/source",
+      "browser",
+      ...(mode !== "production" ? ["development"] : [])
+    ],
     dedupe: [
       "solid-js",
-      "solid-js/universal",
+      "@solidjs/universal",
+      "@solidjs/web",
       "@solidjs/router",
       "@solidtv/renderer",
       "@solidtv/solid",
@@ -242,7 +242,7 @@ export default defineConfig(({ mode }) => ({
     ]
   },
   optimizeDeps: {
-    exclude: ["@solidtv/solid", "@solidtv/renderer", "solid-devtools"]
+    exclude: ["@solidtv/solid", "@solidtv/renderer"]
   },
   server: {
     port: 5174,
@@ -253,6 +253,8 @@ export default defineConfig(({ mode }) => ({
     }
   },
   test: {
+    // vite-plugin-solid set this by default; @solidjs/vite-plugin does not.
+    environment: "jsdom",
     exclude: [...configDefaults.exclude, "packages/template/*"],
     globals: true
   }

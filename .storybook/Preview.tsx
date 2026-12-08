@@ -6,7 +6,7 @@ import fonts from "../src/fonts";
 import { useMouse } from "@solidtv/solid/primitives";
 import "dayjs/locale/fr";
 
-import { createSignal, Show } from "solid-js";
+import { createSignal, runWithOwner, Show } from "solid-js";
 import {
   HolePunch,
   LinearGradient,
@@ -35,8 +35,10 @@ Config.fontSettings.fontSize = 32;
 Config.animationsEnabled = false;
 Config.focusDebug = false;
 
-const [currentStory, setCurrentStory] = createSignal<any>(null);
-const [currentBffInfo, setCurrentBffInfo] = createSignal<any>(undefined);
+// Written from the decorator, which the Solid renderer runs inside the story's
+// component: an owned scope, where Solid 2.0 needs the opt-in.
+const [currentStory, setCurrentStory] = createSignal<any>(null, { ownedWrite: true });
+const [currentBffInfo, setCurrentBffInfo] = createSignal<any>(undefined, { ownedWrite: true });
 
 let startRenderer = true;
 const solidRoot = typeof document !== "undefined" ? document.createElement("div") : null;
@@ -65,12 +67,6 @@ const preview: Preview = {
         type: "code",
         language: "tsx"
       }
-    },
-    options: {
-      storySort: {
-        method: "alphabetical",
-        order: ["Getting Started", "Design System", "Components", "*"]
-      }
     }
   },
   decorators: [
@@ -84,32 +80,43 @@ const preview: Preview = {
         return parentUrl.includes("--docs");
       };
 
-      setCurrentStory(Story());
+      // storybook-solidjs-vite 11 runs the decorators again when args change,
+      // and the story, already rendered and reading its args reactively,
+      // then returns null: keep what is on screen.
+      const story = Story();
+      // A function would be taken as an updater: hand the value over in one.
+      if (story !== null) setCurrentStory(() => story);
       setCurrentBffInfo(checkIsDocs() ? context.parameters.bff : undefined);
 
       if (startRenderer) {
         startRenderer = false;
-        const { render, renderer } = createRenderer(Config.rendererOptions as any, solidRoot);
-        loadFonts(fonts);
+        // In Solid 2.0 a root belongs to the owner it was made in, and this
+        // decorator runs inside the first story, which is disposed when
+        // another story is selected. The SolidTV app outlives every story, so
+        // it is made without an owner.
+        runWithOwner(null, () => {
+          const { render, renderer } = createRenderer(Config.rendererOptions as any, solidRoot);
+          loadFonts(fonts);
 
-        useMouse();
+          render(() => {
+            // Inside the SolidTV root, which owns its listeners' cleanup.
+            useMouse();
+            renderer.registerShaderType("rounded", Rounded);
+            renderer.registerShaderType("roundedWithBorder", RoundedWithBorder);
+            renderer.registerShaderType("roundedWithShadow", RoundedWithShadow);
+            renderer.registerShaderType("roundedWithBorderWithShadow", RoundedWithBorderAndShadow);
+            renderer.registerShaderType("radialGradient", RadialGradient);
+            renderer.registerShaderType("linearGradient", LinearGradient);
+            renderer.registerShaderType("holePunch", HolePunch);
 
-        render(() => {
-          renderer.registerShaderType("rounded", Rounded);
-          renderer.registerShaderType("roundedWithBorder", RoundedWithBorder);
-          renderer.registerShaderType("roundedWithShadow", RoundedWithShadow);
-          renderer.registerShaderType("roundedWithBorderWithShadow", RoundedWithBorderAndShadow);
-          renderer.registerShaderType("radialGradient", RadialGradient);
-          renderer.registerShaderType("linearGradient", LinearGradient);
-          renderer.registerShaderType("holePunch", HolePunch);
-
-          return (
-            <Show when={currentStory()}>
-              <View x={25} y={25} display="flex" flexDirection="column" gap={24}>
-                {currentStory()}
-              </View>
-            </Show>
-          ) as any;
+            return (
+              <Show when={currentStory()}>
+                <View x={25} y={25} display="flex" flexDirection="column" gap={24}>
+                  {currentStory()}
+                </View>
+              </Show>
+            ) as any;
+          });
         });
       }
       return solidRoot;

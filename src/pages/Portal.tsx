@@ -1,4 +1,4 @@
-import { createSignal, createSelector, For, children, createEffect } from "solid-js";
+import { createSignal, For, children, createEffect } from "solid-js";
 import { ElementNode, Text, assertTruthy } from "@solidtv/solid";
 import { Column, Row, useFocusStack } from "@solidtv/solid/primitives";
 import { useNavigate } from "@solidjs/router";
@@ -10,9 +10,6 @@ const Portal = (props) => {
   const navigate = useNavigate();
   const { storeFocus, restoreFocus } = useFocusStack();
   const resolvedChildren = children(() => props.children);
-  const isFirst = createSelector(() => {
-    return 0;
-  });
 
   function onEnter(this: ElementNode) {
     let entity = this.children[this.selected || 0];
@@ -247,11 +244,14 @@ const Portal = (props) => {
     );
   }
 
-  createEffect(() => {
-    if (!resolvedChildren()) {
-      restoreFocus();
+  createEffect(
+    () => !resolvedChildren(),
+    (noChildren) => {
+      if (noChildren) {
+        restoreFocus();
+      }
     }
-  });
+  );
 
   setTimeout(() => {
     Announcer.speak("Welcome to the examples");

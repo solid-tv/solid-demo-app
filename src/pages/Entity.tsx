@@ -1,7 +1,7 @@
 import { ElementNode, Show, assertTruthy, setActiveElement } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
 
-import { createEffect, on, createSignal } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { TileRow, Button } from "../components";
 import { setGlobalBackground } from "../state";
 import ContentBlock from "../components/ContentBlock";
@@ -10,18 +10,17 @@ import styles from "../styles";
 //import * as player from "../video";
 
 const Entity = (props) => {
-  const [backdropAlpha, setBackdropAlpha] = createSignal(0);
+  // Written from the onEscape key handler.
+  const [backdropAlpha, setBackdropAlpha] = createSignal(0, { ownedWrite: true });
   const [playFocused, setPlayFocused] = createSignal(false);
   const navigate = useNavigate();
 
   createEffect(
-    on(
-      props.data.entity,
-      (data) => {
-        setGlobalBackground(data.backgroundImage);
-      },
-      { defer: true }
-    )
+    props.data.entity,
+    (data: any) => {
+      setGlobalBackground(data.backgroundImage);
+    },
+    { defer: true }
   );
 
   const columnY = 640;

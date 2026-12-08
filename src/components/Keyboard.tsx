@@ -1,4 +1,4 @@
-import { type Component, createMemo, createSignal, Index, Show, Signal, Switch, Match, Setter } from 'solid-js';
+import { type Component, createMemo, createSignal, For, Show, Signal, Switch, Match, Setter, untrack } from 'solid-js';
 import { type NodeProps, type TextStyles, type NodeStyles } from '@solidtv/solid';
 import { Row, Column, chainFunctions } from '@solidtv/solid/primitives';
 import Input from './Input';
@@ -65,7 +65,9 @@ export const Key: Component<NodeProps & { key: string; title?: string; textColor
   </view>
 );
 
-export const ActionKey: Component<NodeProps & { key: any }> = props => (
+export const ActionKey: Component<NodeProps & { key: any }> = props => {
+  const style = untrack(() => props.key?.size) ? actionKeyContainerStyle : keyContainerStyle;
+  return (
   <Switch>
     <Match when={typeof props.key === 'string'}>
       <view
@@ -89,16 +91,17 @@ export const ActionKey: Component<NodeProps & { key: any }> = props => (
         key={props.key.key}
         display='flex'
         padding={[0, 20]}
-        style={/* @once */ props.key?.size ? actionKeyContainerStyle : keyContainerStyle}
+        style={style}
       >
         <text style={BaseKeyTextStyle}>{props.key.title}</text>
       </view>
     </Match>
   </Switch>
-);
+  );
+};
 
 export const Keyboard: Component<NodeProps & { formats: any, onEnter: any }> = props => {
-  const [ layout, setLayout ] = createSignal('default');
+  const [ layout, setLayout ] = createSignal('default', { ownedWrite: true });
   const config = createMemo(() => (props.formats[layout()]));
   const onEnter = (_e, _keyboard, key) => {
     if (typeof key.key === "string") {
@@ -121,26 +124,27 @@ export const Keyboard: Component<NodeProps & { formats: any, onEnter: any }> = p
   const handleEnter = chainFunctions(onEnter, props.onEnter);
 
   return <Column transition={false} {...props} gap={12} plinko scroll='none' onEnter={handleEnter}>
-    <Index each={config()}>
+    <For each={config()} keyed={false}>
       {keyRow => (
         <Row gap={6} justifyContent='center' scroll='none'>
-          <Index each={keyRow()}>
+          <For each={keyRow()} keyed={false}>
             {key =>
               <Show when={typeof key() === 'string' && (key() as string).length === 1}
                 fallback={<ActionKey key={key()} />}>
                 <Key key={key() as string} />
               </Show>
             }
-          </Index>
+          </For>
         </Row>
       )}
-    </Index>
+    </For>
   </Column>
   ;
 };
 
 export const FullScreenKeyboard: Component<NodeProps & { type: any, valueSignal: Signal<string>, placeholder?: string }> = props => {
-  const keyEvents = createSignal('');
+  // Written from key handlers (onEnter, onKeyPress).
+  const keyEvents = createSignal('', { ownedWrite: true });
   const [ _keyEvent, setKeyEvent ] = keyEvents;
 
   const onEnter = (_e, _keyboard, key) => {

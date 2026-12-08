@@ -1,6 +1,6 @@
 import { type NodeStyles } from "@solidtv/solid";
 import { Row } from "@solidtv/solid/primitives";
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import { setGlobalBackground } from "../state";
 
 const ButtonContainer: NodeStyles = {
@@ -113,7 +113,7 @@ const TextPosterPage = () => {
     }
   } as const;
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#000000");
   });
 

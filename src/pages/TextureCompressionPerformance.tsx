@@ -1,5 +1,5 @@
 import { type NodeStyles, TextStyles } from "@solidtv/solid";
-import { createSignal, onMount, For } from "solid-js";
+import { createSignal, onSettled, For } from "solid-js";
 
 const TextureCompressionPerformance = () => {
   const [images, setImages] = createSignal<any[]>([]);
@@ -62,7 +62,7 @@ const TextureCompressionPerformance = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     fetchImages();
   });
 

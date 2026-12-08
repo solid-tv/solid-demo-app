@@ -1,4 +1,4 @@
-import { createEffect, on, createSignal, batch, Show, For, onCleanup } from "solid-js";
+import { createEffect, createSignal, Show, For, onCleanup } from "solid-js";
 import { ElementNode, activeElement, renderer, Config, rootNode } from "@solidtv/solid";
 import { LazyRow, LazyColumn, useFocusStack, resetCounter } from "@solidtv/solid/primitives";
 import { Hero, TitleRow, AssetPanel, SHOW_TEXT, DISPLAY_SIZE, POSTER_SCALE, scaled } from "../components";
@@ -435,7 +435,8 @@ const Benchmark = (props) => {
   });
 
   const [heroContent, setHeroContent] = createSignal({});
-  const [openPanel, setOpenPanel] = createSignal(false);
+  // Written from the onEnter key handler and the panel's close.
+  const [openPanel, setOpenPanel] = createSignal(false, { ownedWrite: true });
   const { storeFocus, restoreFocus } = useFocusStack();
   let contentBlock,
     solidLogo,
@@ -997,13 +998,11 @@ const Benchmark = (props) => {
       // path, so a failure here must not take the run down with it.
     }
 
-    batch(() => {
-      setPerfStats(calculatedStats);
-      setDrawStats({ renderOps: maxRenderOps, quads: maxQuads });
-      setContextSpy(lastContextSpy);
-      setBenchmarkDone(true);
-      setBenchmarkRunning(false);
-    });
+    setPerfStats(calculatedStats);
+    setDrawStats({ renderOps: maxRenderOps, quads: maxQuads });
+    setContextSpy(lastContextSpy);
+    setBenchmarkDone(true);
+    setBenchmarkRunning(false);
 
     setTimeout(() => {
       if (relaunchBtnRef && typeof relaunchBtnRef.focus === "function") {
@@ -1022,14 +1021,19 @@ const Benchmark = (props) => {
   }
 
   // ── Kick off benchmark once data has loaded ──
-  createEffect(() => {
-    const rows = props.data?.rows;
-    if (!rows || rows.length === 0) return;
+  createEffect(
+    () => {
+      const rows = props.data?.rows;
+      if (!rows || rows.length === 0) return undefined;
 
-    // Wait for the first row's items to resolve (they are resources)
-    const firstItems = rows[0]?.items ? rows[0].items() : null;
-    if (firstItems && firstItems.length > 0) {
-      if (!dataLoaded()) {
+      // Wait for the first row's items to resolve (they are fetched)
+      const firstItems = rows[0]?.items ? rows[0].items() : null;
+      if (!firstItems || firstItems.length === 0) return undefined;
+      return { loaded: dataLoaded(), idle: !benchmarkDone() && !benchmarkRunning() };
+    },
+    (state) => {
+      if (!state) return;
+      if (!state.loaded) {
         const startTime = performance.now();
         performance.mark("bench:dataLoaded");
         trackStartup(startTime);
@@ -1048,39 +1052,37 @@ const Benchmark = (props) => {
         }
       }
 
-      if (!benchmarkDone() && !benchmarkRunning()) {
+      if (state.idle) {
         // Attach FPS listener early
         attachFpsListener();
         // Start the benchmark after a brief setup time
         const timeoutId = setTimeout(() => {
           if (!cancelled) runBenchmark();
         }, 2000);
-        onCleanup(() => clearTimeout(timeoutId));
+        return () => clearTimeout(timeoutId);
       }
     }
-  });
+  );
 
   const delayedBackgrounds = debounce(setGlobalBackground, 800);
   const delayedHero = debounce((content: {}) => setHeroContent(content || {}), 600);
 
   createEffect(
-    on(
-      activeElement,
-      (elm) => {
-        if (!elm) return;
-        const item = elm.item || ({} as any);
+    activeElement,
+    (elm) => {
+      if (!elm) return;
+      const item = elm.item || ({} as any);
 
-        if (firstRun) {
-          item.backdrop && setGlobalBackground(item.backdrop);
-          item.heroContent && setHeroContent(item.heroContent);
-          firstRun = false;
-        } else {
-          item.backdrop && delayedBackgrounds(item.backdrop);
-          item.heroContent && delayedHero(item.heroContent);
-        }
-      },
-      { defer: true }
-    )
+      if (firstRun) {
+        item.backdrop && setGlobalBackground(item.backdrop);
+        item.heroContent && setHeroContent(item.heroContent);
+        firstRun = false;
+      } else {
+        item.backdrop && delayedBackgrounds(item.backdrop);
+        item.heroContent && delayedHero(item.heroContent);
+      }
+    },
+    { defer: true }
   );
 
   function onRowChanged(this: ElementNode, selectedIndex, column, row, lastIndex) {

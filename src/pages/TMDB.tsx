@@ -1,4 +1,4 @@
-import { createEffect, on, createSignal } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import { LazyRow, LazyColumn, useFocusStack, VirtualRow } from "@solidtv/solid/primitives";
 import { Hero, TitleRow, AssetPanel } from "../components";
@@ -9,7 +9,8 @@ import { debounce } from "@solid-primitives/scheduled";
 
 const TMDB = (props) => {
   const [heroContent, setHeroContent] = createSignal({});
-  const [openPanel, setOpenPanel] = createSignal(false);
+  // Written from the onEnter key handler and the panel's close.
+  const [openPanel, setOpenPanel] = createSignal(false, { ownedWrite: true });
   const { storeFocus, restoreFocus } = useFocusStack();
   let contentBlock,
     solidLogo,
@@ -19,23 +20,21 @@ const TMDB = (props) => {
   const delayedHero = debounce((content: {}) => setHeroContent(content || {}), 600);
 
   createEffect(
-    on(
-      activeElement,
-      (elm) => {
-        if (!elm) return;
-        const item = elm.item || ({} as any);
+    activeElement,
+    (elm) => {
+      if (!elm) return;
+      const item = elm.item || ({} as any);
 
-        if (firstRun) {
-          item.backdrop && setGlobalBackground(item.backdrop);
-          item.heroContent && setHeroContent(item.heroContent);
-          firstRun = false;
-        } else {
-          item.backdrop && delayedBackgrounds(item.backdrop);
-          item.heroContent && delayedHero(item.heroContent);
-        }
-      },
-      { defer: true }
-    )
+      if (firstRun) {
+        item.backdrop && setGlobalBackground(item.backdrop);
+        item.heroContent && setHeroContent(item.heroContent);
+        firstRun = false;
+      } else {
+        item.backdrop && delayedBackgrounds(item.backdrop);
+        item.heroContent && delayedHero(item.heroContent);
+      }
+    },
+    { defer: true }
   );
 
   function onRowChanged(this: ElementNode, selectedIndex, column, row, lastIndex) {

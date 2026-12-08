@@ -6,12 +6,13 @@ import { Row } from "@solidtv/solid/primitives";
 import { Lifecycle, Account, Device, Localization } from "@firebolt-js/sdk";
 export default function Firebolt() {
   const fireboltApis = ["Lifecycle", "Audio", "Make", "Model", "latlong"];
-  const [activeIndex, setActiveIndex] = createSignal(0);
+  // Written from onSelectedChanged, which a key press calls.
+  const [activeIndex, setActiveIndex] = createSignal(0, { ownedWrite: true });
   const [data, setData] = createSignal("");
   setGlobalBackground("#000000");
 
-  createEffect(() => {
-    switch (activeIndex()) {
+  createEffect(activeIndex, (index) => {
+    switch (index) {
       case 0:
         setData("LifeCycle state is " + Lifecycle.state());
         break;

@@ -1,19 +1,18 @@
-import { createSignal, createComputed, batch, createResource } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
+import { createAsyncValue } from "../api/asyncValue";
 
 export function createInfiniteScroll(fetcher: (page: number) => Promise<any>) {
   const [pages, setPages] = createSignal<any[]>([]);
-  const [page, setPage] = createSignal(1);
+  // Written from onEndReached, which a key press calls.
+  const [page, setPage] = createSignal(1, { ownedWrite: true });
   const [end, setEnd] = createSignal(false);
 
-  const [contents] = createResource(page, fetcher);
+  const [contents] = createAsyncValue(page, fetcher);
 
-  createComputed(() => {
-    const content = contents();
+  createEffect(contents, (content) => {
     if (!content) return;
-    batch(() => {
-      if (content.length === 0) setEnd(true);
-      setPages((p) => [...p, ...content]);
-    });
+    if (content.length === 0) setEnd(true);
+    setPages((p) => [...p, ...content]);
   });
 
   return {

@@ -1,4 +1,4 @@
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { ElementNode } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
 import Icon from "../components/Icon";
@@ -103,7 +103,7 @@ function CustomIconButton(props: {
 }
 
 const CustomButtonsPage = () => {
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground(theme.backgroundDark);
   });
 

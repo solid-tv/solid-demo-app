@@ -1,6 +1,6 @@
 import { ElementNode, IntrinsicNodeStyleProps, hexColor } from "@solidtv/solid";
 import { Column, Row } from "@solidtv/solid/primitives";
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import styles from "../styles";
 import { setGlobalBackground } from "../state";
 
@@ -42,7 +42,7 @@ const FlexSizePage = () => {
     setColumnY(150 + (this.y || 0) * -1);
   }
 
-  onMount(() => {
+  onSettled(() => {
     setGlobalBackground("#333333");
   });
 

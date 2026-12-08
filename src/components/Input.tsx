@@ -1,4 +1,4 @@
-import { createSignal, type Component, createEffect, on, createMemo, type Signal } from 'solid-js';
+import { createSignal, type Component, createEffect, createMemo, type Signal, untrack } from 'solid-js';
 import { type NodeProps, NodeStyles, TextStyles } from '@solidtv/solid';
 
 export interface InputProps extends NodeProps {
@@ -56,7 +56,8 @@ const getformatValueText = (props, value) =>
 
 const Input: Component<InputProps> = props => {
   const [ value, setValue ] = props.valueSignal ?? createSignal('');
-  const [ position, setPosition ] = createSignal(props.position ?? value().length);
+  // Written from the onLeft / onRight key handlers.
+  const [ position, setPosition ] = createSignal(props.position ?? value().length, { ownedWrite: true });
   const [ keyEvent, setKeyEvent ] = props.keyEvents ?? createSignal('');
   const formatValueText = createMemo(() => getformatValueText(props, value()));
 
@@ -105,7 +106,10 @@ const Input: Component<InputProps> = props => {
     return '';
   };
 
-  createEffect(on(keyEvent, formatInputText, { defer: true }));
+  // untrack: formatInputText reads value(), which is not what this reacts to.
+  createEffect(keyEvent, (key) => {
+    untrack(() => formatInputText(key));
+  }, { defer: true });
 
   function onRight() {
     setPosition(p => Math.max(p + 1, value().length));
