@@ -1,24 +1,46 @@
 import { globalBackground } from "../state.js";
 import {
-  type IntrinsicNodeStyleProps, type AnimationSettings, hexColor } from "@solidtv/solid";
-import { createEffect, onSettled } from "solid-js";
-import theme from "theme";
+  type AnimationSettings,
+  type ElementNode,
+  type IntrinsicNodeStyleProps
+} from "@solidtv/solid";
+import { createEffect, onCleanup, onSettled } from "solid-js";
+import { createBackgroundController } from "./backgroundTransition.js";
 
 export default function Background() {
   const params = new URLSearchParams(window.location.search);
   const disableBG = params.get("disableBG") === "true";
 
-  let bg1, bg2, heroMask;
-  let active = 0;
-  const alpha = 1;
+  let bg1!: ElementNode;
+  let bg2!: ElementNode;
+  let heroMask!: ElementNode;
+
   const animationSettings = {
     duration: 550,
     easing: "ease-in-out"
   } satisfies Partial<AnimationSettings>;
+
   const bgStyles = {
-    alpha,
+    alpha: 0,
     color: 0xffffffff
   } satisfies IntrinsicNodeStyleProps;
+
+  const controller = createBackgroundController({
+    getLayers: () => ({ bg1, bg2, heroMask }),
+    animationSettings
+  });
+
+  const bgEvents = {
+    loaded(node: ElementNode) {
+      controller.onLoaded(node);
+    },
+    failed(node: ElementNode) {
+      controller.onFailed(node);
+    },
+    freed(node: ElementNode) {
+      controller.onFreed(node);
+    }
+  };
 
   onSettled(() => {
     if (disableBG) {
@@ -29,6 +51,10 @@ export default function Background() {
     }
   });
 
+  onCleanup(() => {
+    controller.dispose();
+  });
+
   function changeBackgrounds(img: string | number) {
     if (disableBG) {
       heroMask.src = "";
@@ -37,33 +63,7 @@ export default function Background() {
       return;
     }
 
-    if (typeof img !== "string") {
-      bg1.color = img;
-      bg1.src = "";
-      bg1.alpha = 1;
-      active = 1;
-      bg2.alpha = 0;
-      heroMask.alpha = 0;
-      return;
-    } else {
-      bg1.color = 0xffffffff;
-      heroMask.alpha = 1;
-    }
-
-    const currentBg = active === 1 ? bg2 : bg1;
-    const nextBg = active === 1 ? bg1 : bg2;
-
-    currentBg.src = img;
-    if (active === 0) {
-      // First time
-      currentBg.alpha = 1;
-    } else {
-      currentBg.alpha = 0.01;
-      currentBg.animate({ alpha: 1 }, animationSettings).start();
-    }
-
-    nextBg.animate({ alpha: 0.01 }, animationSettings).start();
-    active = active === 1 ? 2 : 1;
+    controller.change(img);
   }
 
   createEffect(
@@ -77,14 +77,27 @@ export default function Background() {
   return (
     <>
       <view width={1920} height={1080} zIndex={-5}>
-        <view ref={bg1} style={bgStyles} />
-        <view ref={bg2} style={bgStyles} alpha={0} />
+        <view
+          ref={bg1}
+          style={bgStyles}
+          zIndex={0}
+          textureOptions={{ preload: true }}
+          onEvent={bgEvents}
+        />
+        <view
+          ref={bg2}
+          style={bgStyles}
+          zIndex={0}
+          textureOptions={{ preload: true }}
+          onEvent={bgEvents}
+        />
         <view
           ref={heroMask}
           src="./assets/hero-mask-inverted.png"
           color={0x000000ff}
           width={1920}
           height={1080}
+          zIndex={2}
         />
         {/* <view
           ref={heroMask}

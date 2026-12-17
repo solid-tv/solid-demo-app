@@ -35,7 +35,6 @@ export default function SuspensePage() {
 
   // Count will persist even after refetch
   const [count, setCount] = s.createSignal(0);
-  let content: lng.ElementNode | undefined;
 
   // A ref callback has no owner in Solid 2.0, so what the 1.x page set up in
   // one is set up here, once the page has settled.
@@ -46,9 +45,6 @@ export default function SuspensePage() {
 
     return () => {
       clearInterval(interval)
-      // `preserve` keeps the element when it leaves the tree, so it is
-      // destroyed by hand when the page goes.
-      content?.destroy();
     };
   });
 
@@ -60,7 +56,7 @@ export default function SuspensePage() {
     <view forwardFocus={0}>
       {/* `on`: a boundary that has shown its content keeps it while the data
           is fetched again, unless what it names here changed. */}
-      <s.Loading on={request()} fallback={<>
+      <lng.Loading on={request()} fallback={<>
         <view
           onCreate={fadeIn}
           onDestroy={fadeOut}
@@ -72,8 +68,6 @@ export default function SuspensePage() {
       </>}>
         <view
           autofocus
-          preserve
-          ref={content}
           onCreate={fadeIn}
           onRender={fadeIn}
           onRemove={fadeOut}
@@ -83,7 +77,7 @@ export default function SuspensePage() {
         >
           <text>Hello World{'!'.repeat(data() ?? 0)} (Press Enter to refetch)</text>
         </view>
-      </s.Loading>
+      </lng.Loading>
     </view>
   </>
 };
