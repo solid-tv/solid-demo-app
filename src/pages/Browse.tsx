@@ -21,6 +21,8 @@ const Browse = (props) => {
   let vgRef;
 
   onCleanup(() => {
+    delayedBackgrounds.clear();
+    delayedHero.clear();
     console.log('cleanup');
   })
 
